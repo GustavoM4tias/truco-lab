@@ -158,3 +158,22 @@ Taketa pediu truco em quase toda mão e o Mestre correu de 16 pedidos. Dois eram
 tinha um 3 na mesa depois de empatar a 1ª vaza (a vaza decidia a mão) e correu mesmo assim.
 - **Carta decisiva na mesa** (`dv`): a conta exata de "ele ganha da minha carta?" + chance de blefe, que só valia na 3ª vaza,
   passa a valer sempre que a vaza em andamento decide a mão. Prova: 71,0% → 71,3%, 0 erros de lógica.
+
+## Bateria 6 e ajustes 5–8 (15/12/2026, noite) — após 6 partidas novas do Gustavo (Mestre 4 × 2)
+
+**Treino 6:** 90 min, 6 núcleos, 1,72 bilhão de mãos (9× o treino 3). Duelo contra a tabela atual: 50,1%.
+Prova (96 mil partidas): atual 71,9% · nova 71,6% · combinada 71,8%. Empate: **a tabela do treino 3 continua instalada**.
+Conclusão firme: mais treino bruto do mesmo desenho não rende. O ganho vem das regras por cima da tabela.
+
+**Ajustes (todos em `plataforma/mestre.js`, constantes `TILT`):**
+- `bf` — piso de blefe com mão perdida quando a carta do adversário na mesa é baixa (pedido do Gustavo). 71,2% → 71,5%.
+- `pm`, `pl`, `pg` — pagar pedidos na vaza decisiva em frequência mista (em torno de 2V/(L+V)), mais com carta forte na mesa,
+  e aprendendo com quantos dos pedidos pagos eram blefe. Motivo: Gustavo blefou em 5 de 12 pedidos e o Mestre correu de todos.
+  Custa ~0,1 contra bots; contra quem blefa 40% rende ~0,5 ponto por pedido.
+- `bl`, `bs`, `bmax` — o blefe de mão perdida pesa junto: carta dele na mesa, aposta, placar dos dois lados, leitura geral
+  e se esse blefe já colou ou foi pago na partida; teto de 90%. Corrigido defeito antigo (com teto < 100% e tabela só com
+  "pedir", ele nunca pedia). 71,3% → 71,5%.
+- `mc` — **memória das cartas**: antes de consultar a tabela, cada carta é "promovida" à força que teria num baralho cheio
+  com o mesmo número de cartas acima dela (as que já saíram não contam). 71,0% → 71,6% geral; clone 71,4% → 72,6%.
+
+Prova final (96 mil partidas, semente aj-9): **71,9%**, pior limite inferior 68,0%, 0 erros de lógica.
