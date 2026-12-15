@@ -131,8 +131,31 @@
     const nobet = v.kind !== 'normal';
     const vIdx = nobet ? 0 : LEVELS.indexOf(v.value);
     const lr = nobet ? 1 : v.lastRaiser == null ? 0 : v.lastRaiser === me ? 1 : 2;
-    return { hand, idx: infoIdx(handIdx(hand.map(x => x.s)), table, hist, vIdx, lr, phase) };
+    const out = { hand, idx: infoIdx(handIdx(hand.map(x => x.s)), table, hist, vIdx, lr, phase), idx2: -1 };
+    // Memória das cartas: a tabela não sabe o que já saiu. Se as cartas mais fortes que a minha já estão à
+    // vista (na mesa, na vira ou na minha mão), a minha vale mais do que o número dela diz. "Promovo" cada
+    // carta para a força que, num baralho cheio, teria o mesmo tanto de cartas acima dela, e consulto a tabela
+    // com essa força. Só vale se a ordem entre as minhas cartas e a carta da mesa continuar a mesma.
+    if (TILT.mc) {
+      const visto = new Set([v.vira.id]);
+      v.hand.forEach(c => visto.add(c.id));
+      v.rounds.forEach(r => r.plays.forEach(pl => pl && pl.c && visto.add(pl.c.id)));
+      const acima = new Array(14).fill(0), cheio = new Array(14).fill(0), existe = new Array(14).fill(false);
+      for (const c of makeDeck()) {
+        if (c.id === v.vira.id) continue;
+        const x = s14(c, mr); existe[x] = true;
+        for (let k = 0; k < x; k++) { cheio[k]++; if (!visto.has(c.id)) acima[k]++; }
+      }
+      const prom = s0 => { let b = s0; for (let k = 13; k > s0; k--) if (existe[k] && cheio[k] >= acima[s0]) { b = k; break; } return b; };
+      const h2 = hand.map(x => prom(x.s)), t2 = table >= 14 ? table : prom(table);
+      let mudou = t2 !== table, ok = true;
+      hand.forEach((x, k) => { if (h2[k] !== x.s) mudou = true; if (table < 14 && Math.sign(x.s - table) !== Math.sign(h2[k] - t2)) ok = false; });
+      for (let k = 1; k < hand.length; k++) if ((hand[k].s === hand[k - 1].s) !== (h2[k] === h2[k - 1])) ok = false;
+      if (mudou && ok) out.idx2 = infoIdx(handIdx(h2), t2, hist, vIdx, lr, phase);
+    }
+    return out;
   }
+  const consulta = en => (en.idx2 >= 0 && lookup(en.idx2)) || lookup(en.idx);
 
   const RESERVA = { acceptMin: 0.36, raiseMin: 0.72, bluff: 0.08, trap: 0.10, noise: 0, aggr: 0.9, showRate: 0, cover: 0.5, onzeAdj: 0, samples: 200 };
   const stats = { tabela: 0, reserva: 0, certeza: 0 };
@@ -155,7 +178,7 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1 };
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -279,7 +302,7 @@
         const pa = Math.max(0, Math.min(1, 2 * V / (L + V) * Math.pow(post2 / Math.max(need, 0.05), TILT.pg)));
         return rng() < pa ? pagar() : { type: 'run' };
       }
-      const pr = lookup(encode(view).idx);
+      const pr = consulta(encode(view));
       if (!pr) { const a = fallback(); return (a.type === 'run' && runLosesMatch) ? { type: 'accept' } : a; }
       stats.tabela++;
       let prr = pr;
@@ -314,7 +337,7 @@
     }
     // se perder esta mão já entrega a partida, pedir não custa nada
     if (canR && view.score[opp] + view.value >= view.target) return { type: 'raise' };
-    const en = encode(view), pr = lookup(en.idx);
+    const en = encode(view), pr = consulta(en);
     if (!pr) return fallback();
     stats.tabela++;
     const legal = [0, 0, 0, view.canCover ? 1 : 0, canR ? 1 : 0];
