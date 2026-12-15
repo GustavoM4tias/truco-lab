@@ -155,7 +155,7 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5 };
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -194,14 +194,16 @@
     }
     return Math.min(1, q / (1 - q) * need / (1 - need));
   }
-  const newMem = () => ({ pubW: 0, pubL: 0, pubCall: null, R: 0, A: 0, hands: 0, oppRaises: 0, hand: -1, seenRaise: 0, myRaise: null });
+  const newMem = () => ({ pubW: 0, pubL: 0, pubCall: null, R: 0, A: 0, hands: 0, oppRaises: 0, hand: -1, seenRaise: 0, myRaise: null, myBluff: false, bF: 0, bC: 0 });
   function observe(view, mem) {
     if (mem.pubCall) { // paguei um pedido com a minha carta já na mesa: ele estava blefando?
       if (view.handNo !== mem.pubCall.hand) { if (view.score[view.me] > mem.pubCall.score) mem.pubW++; else mem.pubL++; }
       mem.pubCall = null;
     }
     if (mem.myRaise != null) {
-      if (view.handNo !== mem.myRaise || view.phase === 'reveal') mem.R++; else mem.A++;
+      const correu = view.handNo !== mem.myRaise || view.phase === 'reveal';
+      if (correu) mem.R++; else mem.A++;
+      if (mem.myBluff) { if (correu) mem.bF++; else mem.bC++; mem.myBluff = false; } // blefe de mão perdida: colou?
       mem.myRaise = null;
     }
     if (view.handNo !== mem.hand) { mem.hand = view.handNo; mem.seenRaise = 0; if (view.kind === 'normal') mem.hands++; }
@@ -211,7 +213,7 @@
     if (!mem || !TILT.on) return decideCore(view, rng, null);
     observe(view, mem);
     const a = decideCore(view, rng, mem);
-    if (a.type === 'raise' && view.phase === 'turn') mem.myRaise = view.handNo;
+    if (a.type === 'raise' && view.phase === 'turn') { mem.myRaise = view.handNo; mem.myBluff = !!a.blefe; }
     return a;
   }
   function decideCore(view, rng, mem) {
@@ -325,7 +327,7 @@
     // 1ª vaza: se dá para ganhar e o resto da mão é fraco, entregar a primeira nunca compensa
     if (TILT.fv && os >= 0 && view.roundIdx === 0 && en.hand.length === 3 && en.hand[2].s > os && en.hand[1].s < TILT.fv)
       for (let k = 0; k < 3; k++) if (en.hand[k].s <= os) legal[k] = 0;
-    let prt = pr;
+    let prt = pr, blefePerdido = false;
     if (canR) {
       let tot = 0; for (let i = 0; i < NA; i++) if (legal[i]) tot += pr[i];
       const r = tot > 0 ? pr[4] / tot : 0;
@@ -356,6 +358,15 @@
         const V = view.value, L = E.nextLevel(V);
         let alvo = alvoBlefe(view, os, V, L) * TILT.bc;
         if (mem && (mem.R + mem.A) >= 1) { const f = (mem.R + TILT.pf * TILT.w) / (mem.R + mem.A + TILT.w); if (f < 0.5) alvo *= Math.pow(f / 0.5, TILT.bk); }
+        // tudo pesa junto: carta dele (alvo), leitura geral (acima), este blefe já colou ou foi pago nesta partida,
+        // e o placar (quanto a partida piora se ele pagar, contra quanto melhora se ele correr)
+        if (TILT.bl && mem && (mem.bF + mem.bC) >= 1) alvo *= Math.max(0.25, Math.min(1.3, ((mem.bF + 1) / (mem.bF + mem.bC + 2)) / 0.5));
+        if (TILT.bs && TILT.eq && view.target === 12) {
+          const a = view.score[me], b = view.score[opp], custo = wq(a, b + V) - wq(a, b + L), ganho = wq(a + V, b) - wq(a, b + V);
+          if (custo > 1e-6) alvo *= Math.max(0.2, Math.min(1, Math.pow((ganho / custo) / (2 * V / (L - V)), TILT.bs)));
+        }
+        alvo = Math.min(alvo, TILT.bmax);                             // nunca vira regra fixa: sempre há dúvida
+        blefePerdido = true;
         if (r2 > alvo) r2 = alvo;                                   // teto: carta alta dele na mesa
         else if (TILT.bf && r2 < alvo * TILT.bf) r2 = alvo * TILT.bf; // piso: carta baixa dele na mesa
       }
@@ -369,7 +380,7 @@
     }
     const a = pick(prt, legal, rng);
     if (a < 0) return fallback();
-    if (a === 4) return { type: 'raise' };
+    if (a === 4) return blefePerdido ? { type: 'raise', blefe: true } : { type: 'raise' };
     if (a === 3) return { type: 'play', index: en.hand[0].i, cov: true };
     return { type: 'play', index: en.hand[a].i };
   }
