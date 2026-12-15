@@ -375,7 +375,7 @@
         const rest = tot - pr[4];
         for (let i = 0; i < 4; i++) if (legal[i]) prt[i] = rest > 0 ? pr[i] / rest * (1 - r2) * 255 : 0;
         prt[4] = r2 * 255;
-        if (rest <= 0 && r2 < 1) return fallbackCard();
+        if (rest <= 0 && r2 < 1) { if (rng() < r2) return blefePerdido ? { type: 'raise', blefe: true } : { type: 'raise' }; return fallbackCard(); }
       }
     }
     const a = pick(prt, legal, rng);
