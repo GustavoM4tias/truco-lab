@@ -155,7 +155,7 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0 };
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -170,6 +170,29 @@
     const a = view.score[view.me], b = view.score[1 - view.me];
     const den = wq(a + L, b) - wq(a, b + L);
     return { need: den > 1e-6 ? (wq(a, b + V) - wq(a, b + L)) / den : 0, lin };
+  }
+  /* Blefe com a mão perdida e a carta DELE à mostra. q = fração das cartas que eu poderia ter e que ganhariam
+   * da carta dele. Para ele ficar indiferente entre pagar e correr, blefo na proporção q/(1-q) * need/(1-need),
+   * onde need é a chance mínima que ELE precisa para pagar (pela conta do placar). Carta baixa dele na mesa
+   * (4, 5...) => q alto => blefo quase sempre; carta alta => quase nunca. */
+  function alvoBlefe(view, os, V, L) {
+    const me = view.me, opp = 1 - me, known = new Set([view.vira.id]);
+    view.hand.forEach(c => known.add(c.id));
+    view.rounds.forEach(rd => rd.plays.forEach(pl => pl && pl.c && known.add(pl.c.id)));
+    let w = 0, n = 0;
+    for (const c of makeDeck()) {
+      if (known.has(c.id)) continue;
+      const x = s14(c, view.manilha), z = resolveResults(view.results.concat([x > os ? me : os > x ? opp : 't']));
+      n++; if (z.winner === me) w++;
+    }
+    const q = n ? w / n : 0;
+    if (q >= 1) return 1;
+    let need = (L - V) / (2 * L);
+    if (TILT.eq && view.target === 12) {
+      const a = view.score[opp], b = view.score[me], den = wq(a + L, b) - wq(a, b + L); // do ponto de vista dele
+      if (den > 1e-6) need = Math.max(0, Math.min(0.95, (wq(a, b + V) - wq(a, b + L)) / den));
+    }
+    return Math.min(1, q / (1 - q) * need / (1 - need));
   }
   const newMem = () => ({ pubW: 0, pubL: 0, pubCall: null, R: 0, A: 0, hands: 0, oppRaises: 0, hand: -1, seenRaise: 0, myRaise: null });
   function observe(view, mem) {
@@ -213,7 +236,15 @@
       const canR = has('raise');
       const runLosesMatch = view.score[opp] + view.value >= view.target;
       if (cert.win) { stats.certeza++; return { type: canR ? 'raise' : 'accept' }; }
-      if (cert.lose) { stats.certeza++; return { type: runLosesMatch ? 'accept' : 'run' }; }
+      if (cert.lose) {
+        stats.certeza++;
+        const oT = view.rounds[view.roundIdx].plays[opp];
+        if (TILT.br && canR && !runLosesMatch && oT && !oT.cov && view.pending.level < 12) {
+          const L1 = view.pending.level, alvo = alvoBlefe(view, s14(oT.c, view.manilha), L1, E.nextLevel(L1)) * TILT.br;
+          if (rng() < alvo) return { type: 'raise' };
+        }
+        return { type: runLosesMatch ? 'accept' : 'run' };
+      }
       // Minha última carta já está na mesa: o adversário SABE se ganha. Ele pede com todas as cartas que
       // ganham e blefa com parte das que perdem (taxa beta, ajustada pelo que já vi dele nesta partida).
       const mineT = view.rounds[view.roundIdx].plays[me];
@@ -310,20 +341,12 @@
       // blefe com a mão já perdida e a carta dele à mostra: ele sabe o que tem na mesa. O blefe só se paga
       // na proporção das cartas que realmente ganhariam dele (q) e do tamanho da aposta; carta alta na mesa
       // = quase nenhum blefe. E menos ainda contra quem vem pagando os meus pedidos.
-      if (TILT.bc && cert.lose && os >= 0 && r2 > 0) {
-        const known = new Set([view.vira.id]);
-        view.hand.forEach(c => known.add(c.id));
-        view.rounds.forEach(rd => rd.plays.forEach(pl => pl && pl.c && known.add(pl.c.id)));
-        let w = 0, n = 0;
-        for (const c of makeDeck()) {
-          if (known.has(c.id)) continue;
-          const x = s14(c, view.manilha), z = resolveResults(view.results.concat([x > os ? me : os > x ? opp : 't']));
-          n++; if (z.winner === me) w++;
-        }
-        const q = n ? w / n : 0, V = view.value, L = E.nextLevel(V);
-        let cap = q >= 1 ? 1 : Math.min(1, q / (1 - q) * (L - V) / (L + V)) * TILT.bc;
-        if (mem && (mem.R + mem.A) >= 1) { const f = (mem.R + TILT.pf * TILT.w) / (mem.R + mem.A + TILT.w); if (f < 0.5) cap *= Math.pow(f / 0.5, TILT.bk); }
-        if (r2 > cap) r2 = cap;
+      if (TILT.bc && cert.lose && os >= 0) {
+        const V = view.value, L = E.nextLevel(V);
+        let alvo = alvoBlefe(view, os, V, L) * TILT.bc;
+        if (mem && (mem.R + mem.A) >= 1) { const f = (mem.R + TILT.pf * TILT.w) / (mem.R + mem.A + TILT.w); if (f < 0.5) alvo *= Math.pow(f / 0.5, TILT.bk); }
+        if (r2 > alvo) r2 = alvo;                                   // teto: carta alta dele na mesa
+        else if (TILT.bf && r2 < alvo * TILT.bf) r2 = alvo * TILT.bf; // piso: carta baixa dele na mesa
       }
       if (r2 !== r && tot > 0) {
         prt = [0, 0, 0, 0, 0];
