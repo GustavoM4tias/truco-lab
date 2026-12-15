@@ -255,16 +255,11 @@ table.t.dense th[title]{cursor:help;text-decoration:underline dotted;text-underl
   .hand-body{grid-template-columns:1fr}
 }
 @media (max-width:620px){
-  :root{--cw:62px;--ch:88px}
-  .card .mid{font-size:32px}.card .tl b,.card .br b{font-size:15px}
-  .center{grid-template-columns:1fr}
-  .vira-box{grid-auto-flow:column;justify-content:center}
-  .rounds{gap:12px}
-  .site-top{flex-direction:column;align-items:flex-start}
-  #tabs{flex-wrap:wrap;max-width:100%}
-  #tabs button{padding:7px 12px}
-  main{padding:14px}
-  .bubble{font-size:24px}
+  :root{--cw:70px;--ch:98px}
+  .card .mid{font-size:34px}.card .tl b,.card .br b{font-size:15px}
+  main{padding:10px 10px 36px}
+  .bubble{font-size:22px}
+  /* o resto do celular fica no bloco "celular" no fim do arquivo */
 }
 
 /* ---------- Modo Mesa ---------- */
@@ -328,3 +323,114 @@ dialog.login form{display:grid;gap:10px}
 dialog.login h3{margin:0 0 4px}
 dialog.login .inp{max-width:none}
 .login-msg{margin:0;min-height:18px;font-size:13px;color:var(--red)}
+
+/* ---------- celular (até 620px) ---------- */
+@media (max-width:620px){
+  /* cabeçalho: marca + selo na 1ª linha, abas roláveis na 2ª */
+  .site-top{flex-direction:row;flex-wrap:wrap;align-items:center;padding:8px 12px;gap:8px 10px}
+  .brand{gap:9px;min-width:0}
+  .brand-mark{width:32px;height:32px;font-size:18px;border-radius:8px}
+  .brand b{font-size:17px}
+  .brand small{font-size:11px;white-space:nowrap}
+  .top-right{margin-left:auto;justify-content:flex-end;gap:6px}
+  .storage{font-size:10px;padding:4px 8px}
+  #tabs{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  #tabs button{padding:0 12px;min-height:38px;font-size:14px;flex:none}
+
+  h2{font-size:22px}
+  .sub{margin-bottom:12px}
+  .setup{gap:16px}
+  .setup>*,.side>*,.box{min-width:0}
+
+  /* formulários: campos em largura total */
+  .row{gap:12px}
+  .row>label.f{flex:1 1 100%}
+  .row>label.f select,.row>label.f .inp{width:100%;max-width:none}
+  select,.inp{font-size:16px;min-height:44px}
+  .row>.btn.big{flex:1 1 100%;min-height:50px}
+  .row>.btn{min-height:44px}
+
+  /* cards dos bots compactos: emoji à esquerda */
+  .bot-grid{grid-template-columns:1fr;gap:10px}
+  .bot-card{grid-template-columns:34px 1fr;column-gap:10px;row-gap:4px;padding:10px 12px;align-items:center}
+  .bot-card>*{grid-column:2}
+  .bot-card .em{grid-column:1;grid-row:1/span 2;font-size:26px;align-self:start}
+  .bot-card p{font-size:12.5px}
+  .bot-card:hover{transform:none}
+
+  /* tela de jogo */
+  .board{gap:10px}
+  .side{display:contents}
+  .side>.box:first-child{order:-1;padding:6px 8px}
+  .side>.box:first-child h4{display:none}
+  .score{gap:8px}
+  .sc{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px}
+  .sc span{font-size:13px}
+  .sc b{font-size:24px}
+  .sc .pips{display:none}
+  .table{min-height:0;padding:10px 8px;border-width:5px;border-radius:18px;gap:8px;box-shadow:0 8px 0 #0005,inset 0 0 0 2px #0006,inset 0 0 60px #0007}
+  .seat{gap:9px}
+  .seat-name{flex-wrap:wrap;justify-content:center;gap:4px 6px;font-size:13px;padding:1px 8px}
+  .seat-name b{font-size:14px}
+  .badge{font-size:9px;padding:2px 6px}
+  .hand{gap:8px}
+  .hand.top,.rounds,.vira-box{--cw:48px;--ch:68px}
+  .hand.top .card{transform:none}
+  .hand.top .card .mid,.rounds .card .mid,.vira-box .card .mid{font-size:22px}
+  .hand.top .card .tl,.rounds .card .tl,.vira-box .card .tl{top:4px;left:4px}
+  .hand.top .card .br,.rounds .card .br,.vira-box .card .br{bottom:4px;right:4px}
+  .hand.top .card .tl b,.hand.top .card .br b,.rounds .card .tl b,.rounds .card .br b,.vira-box .card .tl b,.vira-box .card .br b{font-size:12px}
+  .hand.top .card .tl i,.hand.top .card .br i,.rounds .card .tl i,.rounds .card .br i,.vira-box .card .tl i,.vira-box .card .br i{font-size:10px}
+  .hand.top .card.back,.rounds .card.back{border-width:3px}
+  .hand.top .card.back::after,.rounds .card.back::after{inset:4px}
+  .hand.top .card .tag,.rounds .card .tag{font-size:7.5px;padding:2px 5px;bottom:-7px}
+  .card.play:hover{transform:translateY(-6px)}
+  /* centro: vira | vazas | valor, numa linha só */
+  .center{grid-template-columns:62px minmax(0,1fr) 62px;gap:4px;padding:2px 0}
+  .vira-box{gap:6px;font-size:11px}
+  .vira-box .lab{font-size:9px;letter-spacing:.4px}
+  .rounds{gap:8px}
+  .rcol{gap:6px}
+  .rcol .rl{min-height:30px;font-size:9px;letter-spacing:.5px}
+  .rcol .rl em{font-size:9px;padding:1px 5px}
+  .stake{gap:4px;text-align:center}
+  .stake .lab{font-size:9px;letter-spacing:.5px}
+  .stake .num{font-size:34px}
+  .stake .kind{font-size:8.5px;padding:3px 6px;white-space:normal;line-height:1.15}
+  .stake .pend{font-size:10px;padding:2px 6px}
+  /* balão do bot sai em cima das cartas viradas dele (não cobre a vira) */
+  .bubble{pointer-events:none;font-size:22px;padding:4px 16px 6px}
+  .bubble.up{top:auto;bottom:calc(100% + 2px)}
+  /* status e botões */
+  .status{font-size:14px;line-height:1.35;min-height:20px;padding:0 4px}
+  .actions{gap:7px;min-height:50px;flex-wrap:wrap;align-items:stretch}
+  .actions>.btn{flex:1 1 0;min-width:92px;min-height:48px;padding:6px 4px;font-size:14px;line-height:1.15}
+  .actions>.btn small{font-size:10px;margin-top:2px}
+  .result{width:100%;padding:8px 12px;text-align:center}
+  .result .btn{min-height:46px;width:100%}
+  .ctrl .btn{min-height:44px}
+  .log{max-height:220px}
+  .modal{border-radius:12px;padding:10px}
+  .modal .m{padding:18px 16px;width:100%;max-width:320px}
+  .modal h3{font-size:24px}
+  .modal .m .ctrl{justify-content:center}
+
+  /* histórico / dados */
+  .box{padding:12px}
+  .hand-head{gap:6px 12px;padding:10px 12px}
+  .hand-body{padding:12px;gap:12px}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  table.t{font-size:13px}
+  table.t td{padding:8px}
+  .scroll table.t td{white-space:nowrap}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{padding:10px}
+  .kpi b{font-size:22px}
+  .bar{min-width:0;flex:1 1 100%}
+  .row.vs{gap:8px 12px}
+  .rules{gap:12px}
+  .rules ul{padding-left:18px}
+}
+@media (max-width:400px){
+  .brand small{display:none}
+}

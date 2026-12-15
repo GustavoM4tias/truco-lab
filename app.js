@@ -436,7 +436,10 @@
       firstMao: first, speed: playCfg.speed, clock: playCfg.clock,
       onExit: renderPlay, onAgain: startPlay
     });
+    toBoard(views.play);
   }
+  /* no celular, a mesa começa no topo da tela (placar, mesa, mão e botões juntos) */
+  function toBoard(v) { if (innerWidth <= 620) v.scrollIntoView({ block: 'start' }); }
 
   /* ---------- Bot × Bot ---------- */
   const botsCfg = { a: 'estrategista', b: 'blefador', speed: 'normal', n: 200 };
@@ -467,6 +470,7 @@
       players: [B.playerMeta(a.id), B.playerMeta(b.id)], speed: botsCfg.speed,
       onExit: renderBots, onAgain: startWatch
     });
+    toBoard(views.bots);
   }
   async function startBatch(prog, out) {
     const a = botsCfg.a, b = botsCfg.b, n = botsCfg.n;
