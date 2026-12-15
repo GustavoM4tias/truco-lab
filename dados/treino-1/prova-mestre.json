@@ -1,0 +1,267 @@
+{
+ "hero": "mestre",
+ "seed": "aj-4",
+ "pairs": 800,
+ "quando": "2026-12-15T21:44:05.794Z",
+ "tabela": 67271,
+ "geral": 0.71267578125,
+ "erros": 0,
+ "results": [
+  {
+   "name": "grade A1·B1",
+   "n": 1600,
+   "wins": 1150,
+   "pts": 5381,
+   "hands": 25745,
+   "erros": 0
+  },
+  {
+   "name": "grade A1·B2",
+   "n": 1600,
+   "wins": 1130,
+   "pts": 5244,
+   "hands": 24736,
+   "erros": 0
+  },
+  {
+   "name": "grade A1·B3",
+   "n": 1600,
+   "wins": 1136,
+   "pts": 5742,
+   "hands": 23490,
+   "erros": 0
+  },
+  {
+   "name": "grade A1·B4",
+   "n": 1600,
+   "wins": 1153,
+   "pts": 5823,
+   "hands": 22714,
+   "erros": 0
+  },
+  {
+   "name": "grade A1·B5",
+   "n": 1600,
+   "wins": 1128,
+   "pts": 5637,
+   "hands": 21232,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B1",
+   "n": 1600,
+   "wins": 1131,
+   "pts": 5089,
+   "hands": 22891,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B2",
+   "n": 1600,
+   "wins": 1113,
+   "pts": 4914,
+   "hands": 22026,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B3",
+   "n": 1600,
+   "wins": 1118,
+   "pts": 5274,
+   "hands": 21492,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B4",
+   "n": 1600,
+   "wins": 1134,
+   "pts": 5175,
+   "hands": 20688,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B5",
+   "n": 1600,
+   "wins": 1121,
+   "pts": 5779,
+   "hands": 19378,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B1",
+   "n": 1600,
+   "wins": 1146,
+   "pts": 5050,
+   "hands": 20974,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B2",
+   "n": 1600,
+   "wins": 1119,
+   "pts": 4777,
+   "hands": 20035,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B3",
+   "n": 1600,
+   "wins": 1100,
+   "pts": 4326,
+   "hands": 19546,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B4",
+   "n": 1600,
+   "wins": 1163,
+   "pts": 5956,
+   "hands": 18367,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B5",
+   "n": 1600,
+   "wins": 1147,
+   "pts": 5569,
+   "hands": 17563,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B1",
+   "n": 1600,
+   "wins": 1141,
+   "pts": 5067,
+   "hands": 18383,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B2",
+   "n": 1600,
+   "wins": 1133,
+   "pts": 5363,
+   "hands": 18168,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B3",
+   "n": 1600,
+   "wins": 1108,
+   "pts": 4966,
+   "hands": 17394,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B4",
+   "n": 1600,
+   "wins": 1137,
+   "pts": 5464,
+   "hands": 17071,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B5",
+   "n": 1600,
+   "wins": 1143,
+   "pts": 5846,
+   "hands": 16274,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B1",
+   "n": 1600,
+   "wins": 1162,
+   "pts": 6177,
+   "hands": 16172,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B2",
+   "n": 1600,
+   "wins": 1141,
+   "pts": 5621,
+   "hands": 15944,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B3",
+   "n": 1600,
+   "wins": 1149,
+   "pts": 5571,
+   "hands": 15727,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B4",
+   "n": 1600,
+   "wins": 1170,
+   "pts": 6291,
+   "hands": 14877,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B5",
+   "n": 1600,
+   "wins": 1159,
+   "pts": 6015,
+   "hands": 14644,
+   "erros": 0
+  },
+  {
+   "name": "clone do Gustavo",
+   "n": 1600,
+   "wins": 1166,
+   "pts": 6266,
+   "hands": 21769,
+   "erros": 0
+  },
+  {
+   "name": "clone + desistências",
+   "n": 1600,
+   "wins": 1176,
+   "pts": 6337,
+   "hands": 22355,
+   "erros": 0
+  },
+  {
+   "name": "estrategista",
+   "n": 1600,
+   "wins": 1131,
+   "pts": 5454,
+   "hands": 19511,
+   "erros": 0
+  },
+  {
+   "name": "certinho",
+   "n": 1600,
+   "wins": 1105,
+   "pts": 4470,
+   "hands": 22482,
+   "erros": 0
+  },
+  {
+   "name": "blefador",
+   "n": 1600,
+   "wins": 1140,
+   "pts": 5392,
+   "hands": 17320,
+   "erros": 0
+  },
+  {
+   "name": "maluco",
+   "n": 1600,
+   "wins": 1180,
+   "pts": 6406,
+   "hands": 14069,
+   "erros": 0
+  },
+  {
+   "name": "medroso",
+   "n": 1600,
+   "wins": 1159,
+   "pts": 5265,
+   "hands": 25760,
+   "erros": 0
+  }
+ ]
+}

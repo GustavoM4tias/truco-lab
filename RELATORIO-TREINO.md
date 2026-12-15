@@ -1,0 +1,160 @@
+# Relatório da bateria de treino 1 (15/12/2026)
+
+Resultado: o bot **Mestre** está na plataforma (primeiro da lista) e passou nos três critérios do plano.
+
+## 1. Resultado da prova final
+
+99.000 partidas no motor real, cartas espelhadas (cada sorteio jogado duas vezes, com os lugares trocados).
+Fonte: `node ml/prova.js 1500 7 mestre final-3` → `dados/treino-3/prova-final.json`.
+
+| Adversário | Vitórias do Mestre | Intervalo de 95% |
+|---|---|---|
+| Geral (32 adversários) | **66,8%** | — |
+| Clone do Gustavo | 66,5% | 64,8–68,2 |
+| Clone do Gustavo que também desiste de mão fraca | 67,9% | 66,2–69,5 |
+| Estrategista | 63,8% | 62,1–65,5 |
+| Certinho | 64,9% | 63,2–66,6 |
+| Blefador | 67,0% | 65,3–68,6 |
+| Maluco | 70,8% | 69,2–72,4 |
+| Medroso | 69,6% | 67,9–71,2 |
+| Pior caso da grade 5×5 (A3·B1) | 63,7% | 62,0–65,4 |
+
+Critérios fixados antes de rodar:
+1. Zero erros de lógica: **passou** (0 em 99.000 partidas).
+2. Ganhar de cada perfil com limite inferior acima de 50%: **passou** (o pior é 62,0%).
+3. Ganhar do clone do Gustavo em 55% ou mais: **passou** (66,5%).
+
+## 2. Como ler esses números
+
+- O clone copia as suas **taxas** (quanto pede, corre, blefa), não o seu raciocínio. Contra você de verdade o número pode ser outro. Só partidas reais medem isso.
+- Para confirmar que o Mestre ganha de você, 10 partidas não bastam: com 65% de chance por partida, ele ainda perde 4 ou mais em 10 com frequência. São necessárias 50 ou mais.
+- A grade de perfis usa a mesma família de regras dos bots antigos. Um humano pode jogar de um jeito que nenhum deles representa.
+- O truco tem sorte. Nenhum bot honesto (que não vê as suas cartas) chega perto de 90% contra um jogador razoável.
+
+## 3. O que foi feito
+
+| Etapa | O que rodou | Resultado |
+|---|---|---|
+| Treino 1 | 154,6 milhões de mãos, 15 min, 6 núcleos | 59,2% no geral; Certinho não passava |
+| Leitura do adversário | Inclinar a estratégia conforme o adversário corre ou pede | Blefar mais **piorou** (até −4 pontos); "respeitar quem pede pouco" ajudou ~0,5 ponto e ficou |
+| Treino 2 | Metade das mãos contra a população de perfis | **Descartado**: a tabela parou de mudar aos 5 min |
+| Defeito achado | O gerador de números aleatórios do treino entrava em ciclo | Trocado pelo mesmo gerador do motor (sfc32) |
+| Treino 3 | 184,9 milhões de mãos, 14 min, 7 núcleos, gerador corrigido | Vence a tabela do treino 1 em 57,5% dos duelos diretos; 67,6% no geral |
+
+Total: cerca de 350 milhões de mãos de treino e 300 mil partidas de prova. Disco usado: cerca de 16 MB em `dados/`.
+
+## 4. Como o Mestre decide
+
+1. **Certezas.** Se dá para provar que ganha, pede (ou joga a menor carta que resolve). Se dá para provar que perde, não paga.
+2. **Placar.** Não corre quando correr já entrega a partida; pede quando perder a mão já entregaria; mão de onze pela conta da partida.
+3. **Tabela aprendida.** 67.271 situações, cada uma com a frequência de cada ação. Aprendida por CFR (minimização de arrependimento) em self-play.
+4. **Leitura do adversário.** Se o adversário quase não pede, o Mestre respeita mais os pedidos dele; se pede toda hora, paga mais.
+
+O Mestre só vê as próprias cartas, a vira e a mesa. As duas mãos foram usadas apenas no treino.
+
+## 5. O que as suas 10 partidas mostram ao lado do Mestre
+
+Fonte: `node ml/comparar.js`. De 316 decisões suas, 73 (23%) são jogadas que o Mestre faria em menos de 5% das vezes. Isso inclui cliques errados; não é uma lista de erros.
+
+| Tipo de decisão | Quantas | O Mestre faria igual (média) |
+|---|---|---|
+| Correr de um pedido | 23 | 85% |
+| Abrir a 3ª vaza | 19 | 86% |
+| Responder na 2ª vaza | 31 | 67% |
+| Responder na 1ª vaza | 57 | 68% |
+| Aceitar um pedido | 14 | 60% |
+| Pedir truco ou aumento | 33 | 53% |
+| Abrir a 1ª vaza | 62 | 51% |
+| Correr da mão na própria vez | 17 | 0% |
+
+Três diferenças grandes:
+- **Correr da mão sem pedido:** você fez 17 vezes e entregou 21 pontos. O Mestre nunca faz: jogar até o fim nunca custa mais que correr, e o adversário pode errar.
+- **Abrir a 1ª vaza:** você abre com a maior em 82% das vezes. O Mestre muitas vezes abre com carta baixa ou média e guarda a manilha, para o adversário pedir truco em cima.
+- **Mão forte na resposta:** com 3♦ A♣ 7♠ contra um 2 na mesa (vira 6, então o 7♠ é manilha), você só jogou; o Mestre pede truco em 96% das vezes.
+
+## 6. Limites e próximos passos
+
+- A tabela esquece as cartas já jogadas em vazas anteriores (só a camada de certezas usa essa informação).
+- O treino maximiza pontos por mão, não a chance de ganhar a partida. Perto do fim do placar isso é corrigido por regras, não aprendido.
+- Treinar contra a população de perfis (o treino 2) ainda não foi feito de forma válida. É o candidato a próxima bateria, junto com um treino mais longo.
+- Falta medir o Mestre contra você: jogue uma série (sugestão: 20 partidas) e eu comparo com a previsão do clone.
+
+## 7. Como repetir
+
+```
+node ml/cfr.js 14 7 dados/treino-3      # treino (minutos, núcleos, pasta)
+node ml/prova.js 1500 7 mestre final-3  # prova contra os 33 adversários
+node ml/duelo.js tabelaA.js tabelaB.js  # duelo direto entre duas tabelas
+node ml/comparar.js                     # suas decisões vistas pela tabela
+node ml/diagnostico.js                  # seu perfil e erros prováveis
+```
+
+O treino usa sorteio do sistema, então duas execuções não dão a mesma tabela byte a byte; a prova é reproduzível pela semente.
+
+---
+
+# Bateria 2 (15/12/2026, tarde): correções a partir das partidas reais
+
+Origem: 5 partidas do Gustavo contra o Mestre (ele ganhou 3, perdeu 2; 52 × 47 pontos; 59 mãos) e 10 prints de jogadas estranhas.
+Ferramenta: `node ml/auditoria.js` refaz cada decisão do Mestre e marca as suspeitas.
+
+## Defeitos confirmados e o que mudou
+
+| Defeito | Quantas vezes em 174 decisões | Causa | Correção |
+|---|---|---|---|
+| Correr de um pedido com a carta forte já na mesa (ex.: manilha, 91% de chance) | 5 | A tabela mandava 50% aceitar / 50% correr: é o equilíbrio teórico contra quem blefa na proporção exata | Conta de aposta: chance da carta ganhar × estimativa de quanto o adversário blefa (sobe quando ele é pego blefando) |
+| Perder a vaza com carta alta tendo uma menor | 9 | Situações raras com poucas visitas no treino: frequências com ruído | Jogada proibida no treino e no bot |
+| Abrir vaza com carta coberta | 3 | Mesma causa | Coberta só para descartar carta que já perde |
+| Placar ignorado nas apostas | — | O treino conta pontos por mão, não chance de ganhar a partida | Tabela de chance de partida por placar (`ml/equidade.js`) pesa aceitar, pedir, blefar e a mão de onze |
+
+## Risco pelo placar: exemplos
+
+Chance mínima de ganhar a mão para valer a pena pagar um truco (na conta de pontos seria sempre 33%):
+
+| Placar (meu × dele) | Chance mínima |
+|---|---|
+| 0×0 | 34% |
+| 6×6 | 35% |
+| 9×9 | 43% |
+| 10×5 | 38% |
+| 5×10 | 23% |
+
+Mão de onze: o Mestre agora joga com cerca de 48% ou mais de chance (antes 45%) quando o adversário tem até 6 pontos, e com 64% quando o adversário tem 9.
+
+## Resultado
+
+Prova: 64.000 partidas, cartas espelhadas, semente `final-5` (`dados/treino-4/prova-final-v2-corrigido.json`).
+
+| Versão | Geral contra os 32 perfis |
+|---|---|
+| Bateria 1 (manhã) | 66,8% |
+| Com as correções, sem o risco pelo placar | 69,6% |
+| Com as correções e o risco pelo placar | **70,6%** |
+
+Pior caso: grade A3·B3, limite inferior 66,0%. Clone do Gustavo: 69,7%. Erros de lógica: 0.
+
+O treino 4 (295 milhões de mãos, já sem as jogadas dominadas) empatou com a tabela anterior no duelo direto (50,2%) e ficou 1 ponto abaixo na prova (69,6%). A tabela em uso continua sendo a do treino 3. O ganho desta bateria veio das regras de decisão, não de mais treino.
+
+## O que não foi mexido
+
+- Frequência de blefe do Mestre com a mão já perdida (a tabela chega a 88% em algumas situações). O risco pelo placar já reduz o blefe perto do fim da partida; no começo ele continua blefando como antes.
+- A memória do Mestre sobre o adversário vale só dentro de uma partida.
+
+## Ajuste 3 (15/12/2026, sem treino) — após 11 partidas reais contra o Mestre
+
+Placar real até aqui: Gustavo 7 × 4 Mestre. Vazamento medido: blefe com a mão já perdida e a carta do
+adversário à mostra (5 blefes pagos = −15 pontos em 5 partidas; um deles valendo 9).
+
+- **Teto de blefe com mão perdida** (`bc`, `bk`): a chance de blefar passa a ser limitada pela proporção de
+  cartas que realmente ganhariam da carta dele na mesa e pelo tamanho da aposta; cai mais contra quem paga.
+- **Ganhar a primeira vaza** (`fv`): podendo ganhar a 1ª e com o resto da mão abaixo de Q, não entrega.
+
+Prova (96.000 partidas, mesma semente): geral 70,5% → 70,9%; clone do Gustavo 71,1% → 73,0%;
+clone + desistências 70,5% → 71,9%; pior limite inferior 65,5% → 66,0%; 0 erros de lógica.
+
+## Ajuste 4 (15/12/2026) — partidas do Taketa no site (3 partidas, Mestre 2 × 1)
+
+Taketa pediu truco em quase toda mão e o Mestre correu de 16 pedidos. Dois eram blefe puro em que o Mestre
+tinha um 3 na mesa depois de empatar a 1ª vaza (a vaza decidia a mão) e correu mesmo assim.
+- **Carta decisiva na mesa** (`dv`): a conta exata de "ele ganha da minha carta?" + chance de blefe, que só valia na 3ª vaza,
+  passa a valer sempre que a vaza em andamento decide a mão. Prova: 71,0% → 71,3%, 0 erros de lógica.

@@ -1,0 +1,275 @@
+{
+ "hero": "mestre",
+ "seed": "final-3",
+ "pairs": 1500,
+ "quando": "2026-12-15T16:17:08.759Z",
+ "tabela": 67271,
+ "geral": 0.6760808080808081,
+ "erros": 0,
+ "results": [
+  {
+   "name": "grade A1·B1",
+   "n": 3000,
+   "wins": 2026,
+   "pts": 8278,
+   "hands": 47075,
+   "erros": 0
+  },
+  {
+   "name": "grade A1·B2",
+   "n": 3000,
+   "wins": 2084,
+   "pts": 9558,
+   "hands": 45226,
+   "erros": 0
+  },
+  {
+   "name": "grade A1·B3",
+   "n": 3000,
+   "wins": 2031,
+   "pts": 9071,
+   "hands": 43121,
+   "erros": 0
+  },
+  {
+   "name": "grade A1·B4",
+   "n": 3000,
+   "wins": 2055,
+   "pts": 10095,
+   "hands": 41158,
+   "erros": 0
+  },
+  {
+   "name": "grade A1·B5",
+   "n": 3000,
+   "wins": 2078,
+   "pts": 10618,
+   "hands": 38827,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B1",
+   "n": 3000,
+   "wins": 1978,
+   "pts": 7857,
+   "hands": 42428,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B2",
+   "n": 3000,
+   "wins": 2018,
+   "pts": 8323,
+   "hands": 41057,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B3",
+   "n": 3000,
+   "wins": 1976,
+   "pts": 8211,
+   "hands": 39476,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B4",
+   "n": 3000,
+   "wins": 1963,
+   "pts": 8266,
+   "hands": 37504,
+   "erros": 0
+  },
+  {
+   "name": "grade A2·B5",
+   "n": 3000,
+   "wins": 1999,
+   "pts": 9071,
+   "hands": 35788,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B1",
+   "n": 3000,
+   "wins": 1912,
+   "pts": 7096,
+   "hands": 38220,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B2",
+   "n": 3000,
+   "wins": 1969,
+   "pts": 7666,
+   "hands": 37031,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B3",
+   "n": 3000,
+   "wins": 1922,
+   "pts": 7660,
+   "hands": 35455,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B4",
+   "n": 3000,
+   "wins": 1983,
+   "pts": 8398,
+   "hands": 33483,
+   "erros": 0
+  },
+  {
+   "name": "grade A3·B5",
+   "n": 3000,
+   "wins": 1923,
+   "pts": 7750,
+   "hands": 32473,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B1",
+   "n": 3000,
+   "wins": 1948,
+   "pts": 7389,
+   "hands": 33988,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B2",
+   "n": 3000,
+   "wins": 1971,
+   "pts": 8012,
+   "hands": 33066,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B3",
+   "n": 3000,
+   "wins": 2023,
+   "pts": 9054,
+   "hands": 32578,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B4",
+   "n": 3000,
+   "wins": 2021,
+   "pts": 9419,
+   "hands": 30648,
+   "erros": 0
+  },
+  {
+   "name": "grade A4·B5",
+   "n": 3000,
+   "wins": 2030,
+   "pts": 9954,
+   "hands": 29421,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B1",
+   "n": 3000,
+   "wins": 1988,
+   "pts": 8346,
+   "hands": 29989,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B2",
+   "n": 3000,
+   "wins": 2042,
+   "pts": 9403,
+   "hands": 29388,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B3",
+   "n": 3000,
+   "wins": 2030,
+   "pts": 9532,
+   "hands": 28499,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B4",
+   "n": 3000,
+   "wins": 2073,
+   "pts": 10148,
+   "hands": 28045,
+   "erros": 0
+  },
+  {
+   "name": "grade A5·B5",
+   "n": 3000,
+   "wins": 2003,
+   "pts": 8997,
+   "hands": 26540,
+   "erros": 0
+  },
+  {
+   "name": "clone do Gustavo",
+   "n": 3000,
+   "wins": 1995,
+   "pts": 8790,
+   "hands": 40485,
+   "erros": 0
+  },
+  {
+   "name": "clone + desistências",
+   "n": 3000,
+   "wins": 2036,
+   "pts": 9398,
+   "hands": 40547,
+   "erros": 0
+  },
+  {
+   "name": "estrategista",
+   "n": 3000,
+   "wins": 1914,
+   "pts": 7174,
+   "hands": 36032,
+   "erros": 0
+  },
+  {
+   "name": "certinho",
+   "n": 3000,
+   "wins": 1947,
+   "pts": 7170,
+   "hands": 41257,
+   "erros": 0
+  },
+  {
+   "name": "blefador",
+   "n": 3000,
+   "wins": 2009,
+   "pts": 8796,
+   "hands": 31752,
+   "erros": 0
+  },
+  {
+   "name": "maluco",
+   "n": 3000,
+   "wins": 2125,
+   "pts": 11951,
+   "hands": 25306,
+   "erros": 0
+  },
+  {
+   "name": "medroso",
+   "n": 3000,
+   "wins": 2088,
+   "pts": 9463,
+   "hands": 47446,
+   "erros": 0
+  },
+  {
+   "name": "aleatorio",
+   "n": 3000,
+   "wins": 2772,
+   "pts": 24895,
+   "hands": 26305,
+   "erros": 0
+  }
+ ]
+}
