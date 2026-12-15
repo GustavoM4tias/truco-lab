@@ -127,6 +127,8 @@
       const nothingToLose = view.score[opp] + view.value >= view.target && rng() < 0.9;
       if ((strong && rng() < P.aggr) || bluff || nothingToLose) return { type: 'raise' };
     }
+    // perfis que largam a mão fraca sem esperar o pedido (medido em jogador humano)
+    if (P.foldTurn && view.canFold && view.phase === 'turn' && p < 0.15 && rng() < P.foldTurn) return { type: 'fold' };
     return pickCard(view, P, p, rng);
   }
 
@@ -168,13 +170,19 @@
   ];
 
   function createBot(id, rng = Math.random) {
-    const prof = PROFILES.find(p => p.id === id);
+    let prof = PROFILES.find(p => p.id === id);
+    if (!prof && id === 'mestre' && typeof module !== 'undefined' && module.exports) { require('./mestre.js'); prof = PROFILES.find(p => p.id === id); }
     if (!prof) throw new Error('bot desconhecido: ' + id);
     return {
       id: prof.id, name: prof.name, emoji: prof.emoji,
-      decide: view => prof.P ? decide(view, prof.P, rng) : decideRandom(view, rng)
+      decide: prof.make ? prof.make(rng) : (view => prof.P ? decide(view, prof.P, rng) : decideRandom(view, rng))
     };
   }
+  /* bot a partir de números soltos (grade de perfis, clone de um jogador) */
+  function createBotFromParams(P, rng = Math.random, name = 'custom') {
+    return { id: name, name, emoji: '🤖', decide: view => decide(view, P, rng) };
+  }
+  function register(prof) { if (!PROFILES.some(p => p.id === prof.id)) PROFILES.unshift(prof); }
   const playerMeta = id => ({ type: 'bot', id, params: PARAMS_VERSION });
 
   /* Partida sem interface (self-play). Com `seed`, a partida inteira é reproduzível:
@@ -198,7 +206,7 @@
     return g;
   }
 
-  const api = { PROFILES, PARAMS_VERSION, createBot, playerMeta, simulateMatch, estimate };
+  const api = { PROFILES, PARAMS_VERSION, createBot, createBotFromParams, register, decideWith: decide, playerMeta, simulateMatch, estimate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TrucoBots = api;
 })(typeof window !== 'undefined' ? window : globalThis);

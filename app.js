@@ -395,7 +395,7 @@
       : 'Sem o servidor local, as partidas ficam só neste navegador (últimas 40). Abra pelo arquivo "Iniciar Truco Lab.bat" para gravar tudo em disco.');
 
   /* ---------- Jogar (você × bot) ---------- */
-  const playCfg = { bot: 'estrategista', first: 'sorteio', speed: 'normal', clock: 0 };
+  const playCfg = { bot: B.PROFILES.some(p => p.id === 'mestre') ? 'mestre' : 'estrategista', first: 'sorteio', speed: 'normal', clock: 0 };
   function renderPlay() {
     if (screens.play) { screens.play.destroy(); screens.play = null; }
     const grid = h('div', { class: 'bot-grid' });
