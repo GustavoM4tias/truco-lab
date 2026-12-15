@@ -155,10 +155,28 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55 };
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
-  const newMem = () => ({ R: 0, A: 0, hands: 0, oppRaises: 0, hand: -1, seenRaise: 0, myRaise: null });
+  /* ---------- risco pelo placar ----------
+   * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
+   * (calculada por ml/equidade.js). Um truco no 0x0 e um truco no 9x9 custam o mesmo em pontos, mas
+   * não em chance de partida: no 9x9, pagar e perder é perder o jogo. Toda aposta é pesada por WM. */
+  const WM = [[0.5,0.452,0.402,0.352,0.301,0.25,0.201,0.155,0.111,0.075,0.044,0.014],[0.548,0.5,0.449,0.397,0.344,0.289,0.236,0.185,0.135,0.092,0.056,0.02],[0.598,0.551,0.5,0.447,0.392,0.334,0.277,0.221,0.164,0.114,0.072,0.027],[0.648,0.603,0.553,0.5,0.444,0.383,0.323,0.262,0.199,0.142,0.093,0.038],[0.699,0.656,0.608,0.556,0.5,0.438,0.374,0.309,0.239,0.173,0.118,0.052],[0.75,0.711,0.666,0.617,0.562,0.5,0.435,0.367,0.29,0.215,0.153,0.074],[0.799,0.764,0.723,0.677,0.626,0.565,0.5,0.432,0.35,0.267,0.198,0.102],[0.845,0.815,0.779,0.738,0.691,0.633,0.568,0.5,0.414,0.321,0.247,0.14],[0.889,0.865,0.836,0.801,0.761,0.71,0.65,0.586,0.5,0.4,0.322,0.199],[0.925,0.908,0.886,0.858,0.827,0.785,0.733,0.679,0.6,0.5,0.426,0.288],[0.956,0.944,0.928,0.907,0.882,0.847,0.802,0.753,0.678,0.574,0.5,0.363],[0.986,0.98,0.973,0.962,0.948,0.926,0.898,0.86,0.801,0.712,0.637,0.5]];
+  const wq = (a, b) => a >= 12 ? 1 : b >= 12 ? 0 : WM[a][b];
+  /* chance mínima de ganhar a mão para valer a pena PAGAR um pedido (V = valor atual, L = valor pedido) */
+  function payNeed(view, V, L) {
+    const lin = (L - V) / (2 * L);
+    if (!TILT.eq || view.target !== 12) return { need: lin, lin };
+    const a = view.score[view.me], b = view.score[1 - view.me];
+    const den = wq(a + L, b) - wq(a, b + L);
+    return { need: den > 1e-6 ? (wq(a, b + V) - wq(a, b + L)) / den : 0, lin };
+  }
+  const newMem = () => ({ pubW: 0, pubL: 0, pubCall: null, R: 0, A: 0, hands: 0, oppRaises: 0, hand: -1, seenRaise: 0, myRaise: null });
   function observe(view, mem) {
+    if (mem.pubCall) { // paguei um pedido com a minha carta já na mesa: ele estava blefando?
+      if (view.handNo !== mem.pubCall.hand) { if (view.score[view.me] > mem.pubCall.score) mem.pubW++; else mem.pubL++; }
+      mem.pubCall = null;
+    }
     if (mem.myRaise != null) {
       if (view.handNo !== mem.myRaise || view.phase === 'reveal') mem.R++; else mem.A++;
       mem.myRaise = null;
@@ -181,7 +199,8 @@
     if (view.phase === 'onze') {
       // Jogar: ganhando fecha a partida; perdendo dá 3. Correr dá 1. Limiares pela conta da partida.
       const p = B.estimate(view, rng, 400).win, s = view.score[opp];
-      return { type: p >= (s >= 10 ? 0.50 : s === 9 ? 0.62 : 0.45) ? 'go' : 'fold' };
+      const lose = wq(11, s + 3), th = (TILT.eq && view.target === 12) ? (wq(11, s + 1) - lose) / (1 - lose) : (s >= 10 ? 0.50 : s === 9 ? 0.62 : 0.45);
+      return { type: p >= th ? 'go' : 'fold' };
     }
     const cert = certainty(view);
     const fallback = () => {
@@ -189,11 +208,32 @@
       const a = B.decideWith(view, RESERVA, rng);
       return a.type === 'fold' ? view.legal[0] : a;
     };
+    const fallbackCard = () => { const a = B.decideWith(Object.assign({}, view, { canRaise: false, legal: view.legal.filter(x => x.type === 'play') }), RESERVA, rng); return a.type === 'play' ? a : view.legal[0]; };
     if (view.phase === 'response') {
       const canR = has('raise');
       const runLosesMatch = view.score[opp] + view.value >= view.target;
       if (cert.win) { stats.certeza++; return { type: canR ? 'raise' : 'accept' }; }
       if (cert.lose) { stats.certeza++; return { type: runLosesMatch ? 'accept' : 'run' }; }
+      // Minha última carta já está na mesa: o adversário SABE se ganha. Ele pede com todas as cartas que
+      // ganham e blefa com parte das que perdem (taxa beta, ajustada pelo que já vi dele nesta partida).
+      const mineT = view.rounds[view.roundIdx].plays[me];
+      if (!view.hand.length && mineT && !mineT.cov) {
+        const mr = view.manilha, ms = s14(mineT.c, mr), known = new Set([view.vira.id]);
+        view.rounds.forEach(r => r.plays.forEach(pl => pl && pl.c && known.add(pl.c.id)));
+        let w = 0, n = 0;
+        for (const c of makeDeck()) {
+          if (known.has(c.id)) continue;
+          const x = s14(c, mr), z = resolveResults(view.results.concat([ms > x ? me : x > ms ? opp : 't']));
+          n++; if (z.winner === me) w++;
+        }
+        const pw = n ? w / n : 0;
+        const beta = Math.max(0.05, Math.min(1, TILT.beta0 + (mem ? 0.2 * mem.pubW - 0.1 * mem.pubL : 0)));
+        const post = pw * beta / (pw * beta + (1 - pw) || 1);        // chance de ser blefe, dado que ele pediu
+        const need = payNeed(view, view.value, view.pending.level).need; // conta da aposta, pelo placar
+        stats.certeza++;
+        if (post > need || runLosesMatch) { if (mem) mem.pubCall = { hand: view.handNo, score: view.score[me] }; return { type: 'accept' }; }
+        return { type: 'run' };
+      }
       const pr = lookup(encode(view).idx);
       if (!pr) { const a = fallback(); return (a.type === 'run' && runLosesMatch) ? { type: 'accept' } : a; }
       stats.tabela++;
@@ -206,6 +246,14 @@
           if (q < TILT.qLo && p < TILT.pT) { const m = Math.min(1, (TILT.qLo - q) / TILT.qLo * TILT.k4) * prr[0]; prr[0] -= m; prr[1] += m; }
           else if (q > TILT.qHi && p > 0.30) { const m = Math.min(1, (q - TILT.qHi) * TILT.k5) * prr[1]; prr[1] -= m; prr[0] += m; }
         }
+      }
+      // placar: pagar fica mais caro (ou mais barato) do que a conta de pontos diz?
+      const pn = payNeed(view, view.value, view.pending.level), dq = pn.need - pn.lin;
+      if (Math.abs(dq) > 0.03) {
+        const p = B.estimate(view, rng, 120).win;
+        prr = [prr[0], prr[1], prr[2], prr[3], prr[4]];
+        if (dq > 0 && p < pn.need + 0.15) { const acc = prr[0] + prr[4], k = Math.min(1, TILT.lam * dq); prr[1] += acc * k; prr[0] *= 1 - k; prr[4] *= 1 - k; }
+        else if (dq < 0 && p > pn.need) { const mv = Math.min(1, TILT.lam * -dq) * prr[1]; prr[1] -= mv; prr[0] += mv; }
       }
       let a = pick(prr, [1, 1, 0, 0, canR ? 1 : 0], rng);
       if (a < 0) a = 0;
@@ -226,25 +274,41 @@
     stats.tabela++;
     const legal = [0, 0, 0, view.canCover ? 1 : 0, canR ? 1 : 0];
     en.hand.forEach((x, k) => { if (k === 0 || x.s !== en.hand[k - 1].s) legal[k] = 1; });
+    // jogadas dominadas ficam de fora: perdendo a vaza, só a menor carta; coberta só para descartar o que já perde
+    const opl = view.rounds[view.roundIdx].plays[opp];
+    const os = !opl ? -2 : opl.cov ? -1 : s14(opl.c, view.manilha);
+    if (os !== -2) for (let k = 1; k < en.hand.length; k++) if (en.hand[k].s < os) legal[k] = 0;
+    if (os === -2 || en.hand[0].s >= os) legal[3] = 0;
     let prt = pr;
-    if (mem && canR && view.value === 1 && (mem.R + mem.A) >= 1) { // ele corre ou paga os meus pedidos?
-      const f = (mem.R + TILT.pf * TILT.w) / (mem.R + mem.A + TILT.w);
+    if (canR) {
       let tot = 0; for (let i = 0; i < NA; i++) if (legal[i]) tot += pr[i];
-      if (tot > 0) {
-        const r = pr[4] / tot;
-        let r2 = r;
-        if (f > TILT.fHi) r2 = r + (1 - r) * Math.min(1, TILT.k1 * (f - TILT.fHi) * 4);
-        else if (f < 0.4) {
-          const p = B.estimate(view, rng, 120).win;
-          if (p < 0.45) r2 = r * Math.pow(f / 0.4, TILT.k2);
-          else if (p >= 0.6) r2 = r + (1 - r) * TILT.k3 * (0.4 - f) / 0.4;
+      const r = tot > 0 ? pr[4] / tot : 0;
+      let r2 = r, pe = -1;
+      const est = () => pe >= 0 ? pe : (pe = B.estimate(view, rng, 120).win);
+      // leitura do adversário: ele paga quase tudo? então menos blefe e mais pedido com mão forte
+      if (mem && view.value === 1 && (mem.R + mem.A) >= 1) {
+        const f = (mem.R + TILT.pf * TILT.w) / (mem.R + mem.A + TILT.w);
+        if (f < 0.4) { if (est() < 0.45) r2 = r2 * Math.pow(f / 0.4, TILT.k2); else if (est() >= 0.6) r2 = r2 + (1 - r2) * TILT.k3 * (0.4 - f) / 0.4; }
+      }
+      // placar: quanto ganho a mais se pedir e ganhar, contra quanto perco a mais se pedir e perder
+      if (TILT.eq && view.target === 12 && r2 > 0) {
+        const a = view.score[me], b = view.score[opp], V = view.value, L = E.nextLevel(V);
+        const cost = wq(a, b + V) - wq(a, b + L);                    // perda extra se ele pagar e eu perder
+        if (cost > 1e-6) {
+          const rho = (wq(a + L, b) - wq(a + V, b)) / cost;            // 1 = igual à conta de pontos
+          const fold = ((wq(a + V, b) - wq(a, b + V)) / cost) / (2 * V / (L - V)); // valor do blefe, 1 = igual
+          if (rho < 0.8 || fold < 0.8 || fold > 1.25) {
+            if (est() >= 0.5) { if (rho < 0.8) r2 *= Math.pow(rho, TILT.kap); }
+            else if (est() < 0.4) r2 = Math.min(1, r2 * Math.pow(fold, TILT.kap));
+          }
         }
-        if (r2 !== r) {
-          prt = [0, 0, 0, 0, 0];
-          const rest = tot - pr[4];
-          for (let i = 0; i < 4; i++) if (legal[i]) prt[i] = rest > 0 ? pr[i] / rest * (1 - r2) * 255 : 0;
-          prt[4] = r2 * 255;
-        }
+      }
+      if (r2 !== r && tot > 0) {
+        prt = [0, 0, 0, 0, 0];
+        const rest = tot - pr[4];
+        for (let i = 0; i < 4; i++) if (legal[i]) prt[i] = rest > 0 ? pr[i] / rest * (1 - r2) * 255 : 0;
+        prt[4] = r2 * 255;
+        if (rest <= 0 && r2 < 1) return fallbackCard();
       }
     }
     const a = pick(prt, legal, rng);
