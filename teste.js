@@ -188,7 +188,7 @@ for (const r of recs) {
 }
 { // registro no formato antigo (v1) continua legível
   const g = new Game({ legacy: true, seed: 'v1' }).start();
-  const b = [B.createBot('aleatorio', E.rngFrom(E.sha256('a'))), B.createBot('aleatorio', E.rngFrom(E.sha256('b')))];
+  const b = [B.createBot('maluco', E.rngFrom(E.sha256('a'))), B.createBot('maluco', E.rngFrom(E.sha256('b')))];
   let n = 0;
   while (!g.over && n++ < 3000) {
     if (g.h.phase === 'handover') { g.act(0, { type: 'next' }); continue; }
@@ -196,7 +196,7 @@ for (const r of recs) {
     if (!g.isLegal(p, a)) a = g.legal(p)[0];
     g.act(p, a);
   }
-  const old = { id: 'antiga', ts: 1, kind: 'humano', names: ['Você', 'Bot'], botIds: [null, 'aleatorio'], score: g.score, winner: g.matchWinner, record: { names: ['Você', 'Bot'], hands: g.record.hands } };
+  const old = { id: 'antiga', ts: 1, kind: 'humano', names: ['Você', 'Bot'], botIds: [null, 'maluco'], score: g.score, winner: g.matchWinner, record: { names: ['Você', 'Bot'], hands: g.record.hands } };
   const ex = A.extractDecisions(old);
   assert(ex.ok && ex.rows.length > 5 && ex.rows[0].regras === E.RULES_LEGACY, 'v1 ilegível: ' + ex.error);
 }
@@ -223,6 +223,5 @@ function duel(x, y, n) {
   const ic = A.wilson(w, n);
   return `${(ic.p * 100).toFixed(0)}% (IC 95%: ${(ic.lo * 100).toFixed(0)}–${(ic.hi * 100).toFixed(0)}%)`;
 }
-for (const id of ['estrategista', 'certinho', 'blefador', 'maluco', 'medroso']) console.log(`${id} vs aleatorio: ${duel(id, 'aleatorio', 200)}`);
 console.log('estrategista vs maluco:', duel('estrategista', 'maluco', 200));
 console.log('estrategista vs medroso:', duel('estrategista', 'medroso', 200));

@@ -132,22 +132,6 @@
     return pickCard(view, P, p, rng);
   }
 
-  function decideRandom(view, rng) {
-    const has = t => view.legal.some(x => x.type === t);
-    if (view.phase === 'reveal') return { type: rng() < 0.5 ? 'show' : 'hide' };
-    if (view.phase === 'onze') return { type: rng() < 0.5 ? 'go' : 'fold' };
-    if (view.phase === 'response') {
-      const r = rng();
-      if (r < 0.5) return { type: 'accept' };
-      if (r < 0.8 || !has('raise')) return { type: 'run' };
-      return { type: 'raise' };
-    }
-    if (has('raise') && rng() < 0.08) return { type: 'raise' };
-    const a = { type: 'play', index: Math.floor(rng() * view.hand.length) };
-    if (view.canCover && rng() < 0.15) a.cov = true;
-    return a;
-  }
-
   /* ---------- perfis ----------
    * acceptMin: chance mínima de ganhar para aceitar um truco      raiseMin: para pedir por valor
    * bluff: propensão a pedir com mão fraca                         trap: entregar a 1ª vaza com mão forte
@@ -164,9 +148,7 @@
     { id: 'maluco', name: 'Maluco', emoji: '🤪', desc: 'Aceita quase tudo, sobe sem pensar e joga na intuição. Variância alta.',
       tags: { agressividade: 5, blefe: 4 }, P: { acceptMin: 0.30, raiseMin: 0.45, bluff: 0.45, trap: 0.05, noise: 0.25, aggr: 0.90, showRate: 0.60, cover: 0.30, onzeAdj: -0.15 } },
     { id: 'medroso', name: 'Medroso', emoji: '😰', desc: 'Corre fácil. Só encara a aposta com mão muito forte.',
-      tags: { agressividade: 1, blefe: 0 }, P: { acceptMin: 0.68, raiseMin: 0.85, bluff: 0.00, trap: 0.00, noise: 0.04, aggr: 0.60, showRate: 0.50, cover: 0.10, onzeAdj: 0.10 } },
-    { id: 'aleatorio', name: 'Aleatório', emoji: '🎲', desc: 'Joga ao acaso. Serve de linha de base: qualquer bot sério deve ganhar dele.',
-      tags: { agressividade: 2, blefe: 2 }, P: null }
+      tags: { agressividade: 1, blefe: 0 }, P: { acceptMin: 0.68, raiseMin: 0.85, bluff: 0.00, trap: 0.00, noise: 0.04, aggr: 0.60, showRate: 0.50, cover: 0.10, onzeAdj: 0.10 } }
   ];
 
   function createBot(id, rng = Math.random) {
@@ -175,7 +157,7 @@
     if (!prof) throw new Error('bot desconhecido: ' + id);
     return {
       id: prof.id, name: prof.name, emoji: prof.emoji,
-      decide: prof.make ? prof.make(rng) : (view => prof.P ? decide(view, prof.P, rng) : decideRandom(view, rng))
+      decide: prof.make ? prof.make(rng) : (view => decide(view, prof.P, rng))
     };
   }
   /* bot a partir de números soltos (grade de perfis, clone de um jogador) */
