@@ -315,3 +315,16 @@ table.t.dense th[title]{cursor:help;text-decoration:underline dotted;text-underl
   #tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}
   #tabs button{padding:7px 10px;font-size:13px}
 }
+
+/* ---------- conta ---------- */
+.top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#conta{display:inline-flex;align-items:center;gap:8px}
+.conta-btn{border:1px solid var(--line-b);background:none;color:var(--cream);padding:5px 12px;border-radius:9px;font-weight:600;font-size:13px}
+.conta-btn:hover{background:#ffffff1a}
+.conta-tag{font:800 10px var(--f-ui);letter-spacing:1px;text-transform:uppercase;background:var(--amber);color:var(--ink);padding:3px 8px;border-radius:10px}
+dialog.login{border:2px solid var(--ink);border-radius:14px;background:var(--paper);color:var(--ink);padding:20px;width:min(340px,92vw);box-shadow:4px 6px 0 #0008}
+dialog.login::backdrop{background:#04103ccc}
+dialog.login form{display:grid;gap:10px}
+dialog.login h3{margin:0 0 4px}
+dialog.login .inp{max-width:none}
+.login-msg{margin:0;min-height:18px;font-size:13px;color:var(--red)}

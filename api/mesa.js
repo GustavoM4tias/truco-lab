@@ -6,10 +6,11 @@
 require('../mestre-tabela.js');
 const Mesa = require('../mesa.js');
 const { preparar, limpo } = require('./_db.js');
+const { ehAdmin } = require('./_auth.js');
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   res.setHeader('access-control-allow-origin', '*');
-  res.setHeader('access-control-allow-headers', 'content-type');
+  res.setHeader('access-control-allow-headers', 'content-type, authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
   try {
     const q = await preparar();
@@ -17,6 +18,7 @@ module.exports = async (req, res) => {
     const ler = async id => { const r = await q`select estado from mesas where id = ${String(id || '').slice(0, 20)}`; return r.length ? r[0].estado : null; };
     if (req.method === 'GET') {
       const id = (req.query || {}).id;
+      if (!id && !ehAdmin(req)) return res.status(401).json({ erro: 'só o administrador lista as mesas' });
       if (!id) return res.status(200).json(await q`select id, apelido, fim, criada, atualizada from mesas order by atualizada desc limit 30`);
       const st = await ler(id);
       if (!st) return res.status(404).json({ erro: 'mesa não encontrada' });

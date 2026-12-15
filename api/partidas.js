@@ -3,6 +3,7 @@
  * POST /api/partidas  (um registro ou uma lista) grava; a partida é refeita no servidor para conferir */
 const E = require('../engine.js');
 const { preparar, limpo } = require('./_db.js');
+const { ehAdmin } = require('./_auth.js');
 const valido = r => r && typeof r.id === 'string' && r.id.length <= 80 && Array.isArray(r.hands) && r.hands.length <= 80 && Array.isArray(r.names);
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
@@ -14,6 +15,7 @@ module.exports = async (req, res) => {
       if (p.fonte === 'selfplay') return res.status(200).json([]);
       const lim = Math.max(1, Math.min(5000, Number(p.limite) || (p.todos ? 5000 : 200)));
       const desde = new Date(Number(p.desde) || 0).toISOString(), jog = limpo(p.jogador);
+      if (!ehAdmin(req)) return res.status(401).json({ erro: 'só o administrador vê o histórico' });
       const rows = p.todos
         ? await q`select rec from partidas where ts > ${desde} order by ts desc limit ${lim}`
         : jog

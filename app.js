@@ -26,10 +26,12 @@
   const K_MATCHES = 'trucolab.matches';
   const SPEEDS = { lento: 1400, normal: 800, rapido: 280 };
   const HOSTED = location.protocol === 'https:';
-  const K_APELIDO = 'trucolab.apelido';
+  const K_APELIDO = 'trucolab.apelido', K_PASSE = 'trucolab.passe';
   const apelido = () => String(Store.get(K_APELIDO, '') || '').trim().slice(0, 24);
   const noBanco = () => Net.ok && Net.info && Net.info.hospedado;   // versão hospedada, gravando no banco
   const noDisco = () => Net.ok && !noBanco();                       // servidor local, gravando em dados/
+  const convidado = () => noBanco() && !Net.info.admin;             // no site, sem login: só joga contra o Mestre
+  const ABAS_CONVIDADO = { play: 1, rules: 1 };
   const profile = id => B.PROFILES.find(p => p.id === id);
   const pct = (x, d = 0) => x == null ? '—' : (x * 100).toFixed(d) + '%';
   const when = ts => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -39,18 +41,19 @@
     ok: false, info: null,
     async init() {
       if (!location.protocol.startsWith('http')) return;
-      try { const r = await fetch('/api/ping'); if (r.ok) { Net.info = await r.json(); Net.ok = true; } } catch (e) { /* sem servidor */ }
+      try { const r = await fetch('/api/ping', { headers: Net.head() }); if (r.ok) { Net.info = await r.json(); Net.ok = true; } } catch (e) { /* sem servidor */ }
     },
-    async get(url) { const r = await fetch(url); if (!r.ok) throw new Error('falha ao ler ' + url); return r.json(); },
+    head(extra) { const p = Store.get(K_PASSE, null), o = Object.assign({}, extra); if (p) o.authorization = 'Bearer ' + p; return o; },
+    async get(url) { const r = await fetch(url, { headers: Net.head() }); if (!r.ok) throw new Error('falha ao ler ' + url); return r.json(); },
     async post(url, body) {
-      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch(url, { method: 'POST', headers: Net.head({ 'content-type': 'application/json' }), body: JSON.stringify(body) });
       if (!r.ok) throw new Error('falha ao gravar');
       return r.json();
     }
   };
   const Data = {
     async list(fonte = 'jogadas', limite = 0) {
-      if (Net.ok) return (await Net.get(`/api/partidas?fonte=${fonte}&limite=${limite}${noBanco() && apelido() ? '&jogador=' + encodeURIComponent(apelido()) : ''}`)).map(A.normalize);
+      if (Net.ok) return (await Net.get(`/api/partidas?fonte=${fonte}&limite=${limite}`)).map(r => { if (noBanco() && r.jogador && Array.isArray(r.names)) r.names[0] = r.jogador; return A.normalize(r); });
       return fonte === 'jogadas' ? Store.get(K_MATCHES, []).map(A.normalize) : [];
     },
     async save(rec) {
@@ -378,6 +381,7 @@
   const screens = { play: null, bots: null };
 
   function showTab(t) {
+    if (convidado() && !ABAS_CONVIDADO[t]) t = 'play';
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     for (const k in views) views[k].hidden = k !== t;
     if (t === 'history') renderHistory();
@@ -407,7 +411,8 @@
   function renderPlay() {
     if (screens.play) { screens.play.destroy(); screens.play = null; }
     const grid = h('div', { class: 'bot-grid' });
-    const draw = () => grid.replaceChildren(...B.PROFILES.map(p => botCard(p, p.id === playCfg.bot, () => { playCfg.bot = p.id; draw(); })));
+    if (convidado()) playCfg.bot = 'mestre';
+    const draw = () => grid.replaceChildren(...B.PROFILES.filter(p => !convidado() || p.id === 'mestre').map(p => botCard(p, p.id === playCfg.bot, () => { playCfg.bot = p.id; draw(); })));
     draw();
     views.play.replaceChildren(h('div', { class: 'setup' },
       h('div', {}, h('h2', {}, 'Jogar contra um bot'), h('p', { class: 'sub' }, 'Truco paulista 1x1, até 12 pontos. O bot só enxerga as próprias cartas e a mesa — nunca a sua mão.')),
@@ -421,6 +426,7 @@
       storageNote()));
   }
   function startPlay() {
+    if (convidado() && !apelido()) { alert('Escreva um apelido para começar.'); const i = views.play.querySelector('.inp'); if (i) i.focus(); return; }
     if (screens.play) screens.play.destroy();
     const botId = playCfg.bot, p = profile(botId);
     const first = playCfg.first === 'voce' ? 0 : playCfg.first === 'bot' ? 1 : undefined;
@@ -669,7 +675,34 @@
         <li>Na mão de onze, o lado com menos de 11 pode correr na própria vez (o outro marca 3).</li></ul></div>` }));
   }
 
+  /* ---------- conta (só na versão hospedada) ---------- */
+  function renderConta() {
+    const box = $('#conta');
+    if (!box) return;
+    document.querySelectorAll('#tabs button').forEach(b => { b.hidden = convidado() && !ABAS_CONVIDADO[b.dataset.tab]; });
+    if (!noBanco()) { box.replaceChildren(); return; }
+    if (Net.info.admin) return box.replaceChildren(h('span', { class: 'conta-tag' }, 'admin'),
+      h('button', { class: 'conta-btn', onclick: () => { Store.set(K_PASSE, null); location.reload(); } }, 'Sair'));
+    box.replaceChildren(h('button', { class: 'conta-btn', onclick: abrirLogin }, 'Entrar'));
+  }
+  function abrirLogin() {
+    const msg = h('p', { class: 'login-msg' }), em = h('input', { class: 'inp', type: 'email', placeholder: 'e-mail', autocomplete: 'username' }),
+      se = h('input', { class: 'inp', type: 'password', placeholder: 'senha', autocomplete: 'current-password' });
+    const dlg = h('dialog', { class: 'login' }, h('form', { onsubmit: async e => {
+      e.preventDefault(); msg.textContent = 'Entrando…';
+      try {
+        const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em.value, senha: se.value }) });
+        const j = await r.json();
+        if (!r.ok) { msg.textContent = j.erro || 'Não deu certo.'; return; }
+        Store.set(K_PASSE, j.passe); location.reload();
+      } catch (err) { msg.textContent = 'Sem conexão.'; }
+    } }, h('h3', {}, 'Entrar como administrador'), em, se, msg,
+      h('div', { class: 'row' }, h('button', { class: 'btn green', type: 'submit' }, 'Entrar'), h('button', { class: 'btn', type: 'button', onclick: () => dlg.remove() }, 'Cancelar'))));
+    document.body.append(dlg); dlg.showModal(); em.focus();
+  }
+
   Net.init().then(() => {
+    renderConta();
     renderPlay(); renderBots(); renderRules(); showTab('play');
     $('#storage').textContent = noBanco() ? '● gravando no banco' : Net.ok ? '● gravando em disco' : '○ só neste navegador';
     $('#storage').className = 'storage ' + (Net.ok ? 'on' : 'off');
