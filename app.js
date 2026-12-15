@@ -26,6 +26,10 @@
   const K_MATCHES = 'trucolab.matches';
   const SPEEDS = { lento: 1400, normal: 800, rapido: 280 };
   const HOSTED = location.protocol === 'https:';
+  const K_APELIDO = 'trucolab.apelido';
+  const apelido = () => String(Store.get(K_APELIDO, '') || '').trim().slice(0, 24);
+  const noBanco = () => Net.ok && Net.info && Net.info.hospedado;   // versão hospedada, gravando no banco
+  const noDisco = () => Net.ok && !noBanco();                       // servidor local, gravando em dados/
   const profile = id => B.PROFILES.find(p => p.id === id);
   const pct = (x, d = 0) => x == null ? '—' : (x * 100).toFixed(d) + '%';
   const when = ts => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -46,10 +50,11 @@
   };
   const Data = {
     async list(fonte = 'jogadas', limite = 0) {
-      if (Net.ok) return (await Net.get(`/api/partidas?fonte=${fonte}&limite=${limite}`)).map(A.normalize);
+      if (Net.ok) return (await Net.get(`/api/partidas?fonte=${fonte}&limite=${limite}${noBanco() && apelido() ? '&jogador=' + encodeURIComponent(apelido()) : ''}`)).map(A.normalize);
       return fonte === 'jogadas' ? Store.get(K_MATCHES, []).map(A.normalize) : [];
     },
     async save(rec) {
+      if (apelido() && !rec.jogador) rec.jogador = apelido();
       if (Net.ok) { try { await Net.post('/api/partidas', rec); return 'disco'; } catch (e) { /* cai para o navegador */ } }
       const arr = Store.get(K_MATCHES, []);
       arr.unshift(rec);
@@ -369,7 +374,7 @@
   /* =====================================================================
    * Abas
    * ===================================================================== */
-  const views = { play: $('#view-play'), bots: $('#view-bots'), history: $('#view-history'), data: $('#view-data'), rules: $('#view-rules') };
+  const views = { play: $('#view-play'), bots: $('#view-bots'), history: $('#view-history'), data: $('#view-data'), rules: $('#view-rules'), mesa: $('#view-mesa') };
   const screens = { play: null, bots: null };
 
   function showTab(t) {
@@ -377,6 +382,7 @@
     for (const k in views) views[k].hidden = k !== t;
     if (t === 'history') renderHistory();
     if (t === 'data') renderData();
+    if (t === 'mesa' && window.TrucoMesaUI) window.TrucoMesaUI.render(views.mesa);
   }
   document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
@@ -388,7 +394,9 @@
   }
   const pick = (opts, val, on) => h('select', { onchange: e => on(e.target.value) }, opts.map(([k, t]) => h('option', { value: k, selected: String(k) === String(val) }, t)));
   const speedSel = (val, on) => pick([['lento', 'Lenta'], ['normal', 'Normal'], ['rapido', 'Rápida']], val, on);
-  const storageNote = () => h('p', { class: 'note' }, Net.ok
+  const storageNote = () => h('p', { class: 'note' }, noBanco()
+    ? 'Gravando no banco: cada partida terminada é enviada para o estudo, com as cartas dos dois lados, cada lance e o tempo de cada decisão. Só o apelido identifica quem jogou.'
+    : Net.ok
     ? 'Gravando em disco: cada partida vai para a pasta dados/ do projeto, com as cartas dos dois lados, cada lance e o tempo de cada decisão.'
     : HOSTED
       ? 'Versão hospedada: as partidas ficam salvas neste navegador, neste aparelho (últimas 40). Ao terminar, vá em Histórico e use "Exportar partidas" para levar o arquivo ao computador.'
@@ -405,6 +413,7 @@
       h('div', {}, h('h2', {}, 'Jogar contra um bot'), h('p', { class: 'sub' }, 'Truco paulista 1x1, até 12 pontos. O bot só enxerga as próprias cartas e a mesa — nunca a sua mão.')),
       h('div', {}, h('h4', { class: 'eyebrow' }, 'Escolha o adversário'), grid),
       h('div', { class: 'row' },
+        h('label', { class: 'f' }, 'Seu apelido', h('input', { class: 'inp', maxlength: 24, value: apelido(), placeholder: 'para separar as suas partidas', oninput: e => Store.set(K_APELIDO, e.target.value.trim()) })),
         h('label', { class: 'f' }, 'Quem é mão na primeira', pick([['sorteio', 'Sorteio'], ['voce', 'Você'], ['bot', 'Bot']], playCfg.first, v => { playCfg.first = v; })),
         h('label', { class: 'f' }, 'Velocidade do bot', speedSel(playCfg.speed, v => { playCfg.speed = v; })),
         h('label', { class: 'f' }, 'Relógio por jogada', pick([[0, 'Sem relógio'], [30, '30 segundos'], [15, '15 segundos']], playCfg.clock, v => { playCfg.clock = +v; })),
@@ -440,7 +449,7 @@
         h('button', { class: 'btn gold big', onclick: startWatch }, '▶ Assistir uma partida'),
         h('label', { class: 'f' }, 'Nº de partidas', pick([[50, '50'], [200, '200'], [1000, '1000'], [5000, '5000']], botsCfg.n, v => { botsCfg.n = +v; })),
         h('button', { class: 'btn big', onclick: () => startBatch(prog, out) }, 'Simular em lote')),
-      h('p', { class: 'note' }, Net.ok ? 'As partidas simuladas são gravadas inteiras em dados/selfplay/ e entram na aba Dados.' : 'Sem o servidor local, a simulação mostra só o resultado e não grava as partidas.'),
+      h('p', { class: 'note' }, noDisco() ? 'As partidas simuladas são gravadas inteiras em dados/selfplay/ e entram na aba Dados.' : 'Sem o servidor local, a simulação mostra só o resultado e não grava as partidas.'),
       prog, out));
   }
   function startWatch() {
@@ -459,7 +468,7 @@
     const bar = prog.firstChild;
     out.replaceChildren();
     let res;
-    if (Net.ok) {
+    if (noDisco()) {
       bar.style.width = '35%';
       try { res = await Net.post('/api/simular', { a, b, n }); }
       catch (e) { prog.hidden = true; out.replaceChildren(h('p', { class: 'note' }, 'A simulação falhou no servidor local.')); return; }
@@ -520,7 +529,9 @@
       renderHistory();
     } });
     root.replaceChildren(h('div', { class: 'setup' },
-      h('div', {}, h('h2', {}, 'Histórico'), h('p', { class: 'sub' }, Net.ok
+      h('div', {}, h('h2', {}, 'Histórico'), h('p', { class: 'sub' }, noBanco()
+        ? 'Partidas gravadas no banco' + (apelido() ? ' com o apelido "' + apelido() + '"' : '') + '. Clique numa partida para ver as mãos, as cartas dos dois lados e cada lance.'
+        : Net.ok
         ? 'Partidas gravadas em disco (dados/partidas.jsonl). Clique numa partida para ver as mãos, as cartas dos dois lados e cada lance.'
         : 'Partidas guardadas neste navegador (últimas 40). Clique numa partida para ver as mãos, as cartas dos dois lados e cada lance.')),
       h('div', { class: 'row' },
@@ -574,7 +585,7 @@
     let recs = [];
     try {
       recs = await Data.list('jogadas');
-      if (dataCfg.selfplay && Net.ok) recs = recs.concat(await Data.list('selfplay', 600));
+      if (dataCfg.selfplay && noDisco()) recs = recs.concat(await Data.list('selfplay', 600));
     } catch (e) { /* segue com o que tem */ }
     await new Promise(r => setTimeout(r, 30));
     const an = A.analyze(recs, { incluirAntigas: dataCfg.antigas });
@@ -600,7 +611,7 @@
 
     root.replaceChildren(h('div', { class: 'setup' },
       h('div', {}, h('h2', {}, 'Dados'), h('p', { class: 'sub' }, 'Cada partida gravada é refeita no motor, lance por lance, e vira uma tabela com uma linha por decisão. É dessa tabela que saem os perfis e, depois, o treino do modelo.')),
-      h('div', { class: 'row' }, Net.ok ? tog('selfplay', 'Incluir partidas simuladas (até 600)') : null, tog('antigas', `Incluir partidas das regras antigas (${q.regrasAntigas})`),
+      h('div', { class: 'row' }, noDisco() ? tog('selfplay', 'Incluir partidas simuladas (até 600)') : null, tog('antigas', `Incluir partidas das regras antigas (${q.regrasAntigas})`),
         h('button', { class: 'btn', disabled: !an.rows.length, onclick: () => download('decisoes.csv', A.toCSV(an.rows), 'text/csv') }, 'Baixar tabela de decisões (.csv)')),
       storageNote(),
       h('div', { class: 'box' }, h('h4', {}, '1 · Limpeza: o que entrou e o que ficou de fora'),
@@ -660,7 +671,7 @@
 
   Net.init().then(() => {
     renderPlay(); renderBots(); renderRules(); showTab('play');
-    $('#storage').textContent = Net.ok ? '● gravando em disco' : '○ só neste navegador';
+    $('#storage').textContent = noBanco() ? '● gravando no banco' : Net.ok ? '● gravando em disco' : '○ só neste navegador';
     $('#storage').className = 'storage ' + (Net.ok ? 'on' : 'off');
   });
   window.TrucoLab = { screens, Net, Data };

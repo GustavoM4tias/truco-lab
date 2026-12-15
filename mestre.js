@@ -155,7 +155,7 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4 };
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -279,6 +279,9 @@
     const os = !opl ? -2 : opl.cov ? -1 : s14(opl.c, view.manilha);
     if (os !== -2) for (let k = 1; k < en.hand.length; k++) if (en.hand[k].s < os) legal[k] = 0;
     if (os === -2 || en.hand[0].s >= os) legal[3] = 0;
+    // 1ª vaza: se dá para ganhar e o resto da mão é fraco, entregar a primeira nunca compensa
+    if (TILT.fv && os >= 0 && view.roundIdx === 0 && en.hand.length === 3 && en.hand[2].s > os && en.hand[1].s < TILT.fv)
+      for (let k = 0; k < 3; k++) if (en.hand[k].s <= os) legal[k] = 0;
     let prt = pr;
     if (canR) {
       let tot = 0; for (let i = 0; i < NA; i++) if (legal[i]) tot += pr[i];
@@ -302,6 +305,24 @@
             else if (est() < 0.4) r2 = Math.min(1, r2 * Math.pow(fold, TILT.kap));
           }
         }
+      }
+      // blefe com a mão já perdida e a carta dele à mostra: ele sabe o que tem na mesa. O blefe só se paga
+      // na proporção das cartas que realmente ganhariam dele (q) e do tamanho da aposta; carta alta na mesa
+      // = quase nenhum blefe. E menos ainda contra quem vem pagando os meus pedidos.
+      if (TILT.bc && cert.lose && os >= 0 && r2 > 0) {
+        const known = new Set([view.vira.id]);
+        view.hand.forEach(c => known.add(c.id));
+        view.rounds.forEach(rd => rd.plays.forEach(pl => pl && pl.c && known.add(pl.c.id)));
+        let w = 0, n = 0;
+        for (const c of makeDeck()) {
+          if (known.has(c.id)) continue;
+          const x = s14(c, view.manilha), z = resolveResults(view.results.concat([x > os ? me : os > x ? opp : 't']));
+          n++; if (z.winner === me) w++;
+        }
+        const q = n ? w / n : 0, V = view.value, L = E.nextLevel(V);
+        let cap = q >= 1 ? 1 : Math.min(1, q / (1 - q) * (L - V) / (L + V)) * TILT.bc;
+        if (mem && (mem.R + mem.A) >= 1) { const f = (mem.R + TILT.pf * TILT.w) / (mem.R + mem.A + TILT.w); if (f < 0.5) cap *= Math.pow(f / 0.5, TILT.bk); }
+        if (r2 > cap) r2 = cap;
       }
       if (r2 !== r && tot > 0) {
         prt = [0, 0, 0, 0, 0];

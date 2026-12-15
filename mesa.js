@@ -1,0 +1,214 @@
+/* Truco Lab — Modo Mesa: o Mestre joga com um baralho de verdade.
+ * Quem está na mesa informa a vira, as 3 cartas do Mestre e cada lance do adversário; o Mestre responde.
+ * As cartas do adversário NUNCA são informadas antes de serem jogadas: o Mestre só sabe o que veria na mesa.
+ *
+ * O estado é só a lista do que foi informado; a partida inteira é refeita a cada chamada (determinístico),
+ * então o mesmo estado sempre dá as mesmas respostas. Navegador: window.TrucoMesa. Node: module.exports.
+ *
+ * Protocolo (um objeto por chamada; `id` em todas menos na primeira):
+ *   { acao:'nova', apelido:'Fulano', comeca:'adversario'|'mestre' }     quem é o mão na 1ª mão
+ *   { acao:'mao', vira:'7c', cartas:['3p','ae','4o'] }                  cartas do Mestre nesta mão
+ *   { acao:'carta', carta:'2c' }  ou  { acao:'carta', coberta:true }    lance do adversário
+ *   { acao:'truco' } { acao:'aceito' } { acao:'corro' } { acao:'desisto' } { acao:'vou' }
+ *   { acao:'revelar', cartas:['4p','5o'] }      (opcional) cartas que o adversário não mostrou na última mão
+ *   { acao:'desfazer' }
+ * Cartas: valor (4 5 6 7 Q J K A 2 3) + naipe (o=ouros e=espadas c=copas p=paus, ou o símbolo). */
+(function (root) {
+  'use strict';
+  const NODE = typeof module !== 'undefined' && module.exports;
+  const E = NODE ? require('./engine.js') : root.TrucoEngine;
+  const M = NODE ? require('./mestre.js') : root.TrucoMestre;
+  const { RANKS, SUITS, LEVEL_NAME, cardFromId, makeDeck, manilhaRank } = E;
+  const NAIPE = { o: '♦', e: '♠', c: '♥', p: '♣', '♦': '♦', '♠': '♠', '♥': '♥', '♣': '♣' };
+  const ORD = ['1ª', '2ª', '3ª'];
+
+  function carta(x) {
+    const s = String(x == null ? '' : x).trim();
+    const r = s.slice(0, -1).toUpperCase(), n = NAIPE[s.slice(-1).toLowerCase()];
+    if (!n || RANKS.indexOf(r) < 0) throw new Error('carta inválida: "' + s + '" (use valor + naipe, ex.: 7c, Ap, 3o, Qe)');
+    return r + n;
+  }
+  const novoId = () => E.randomSeed().slice(0, 10);
+
+  /* Refaz a partida a partir do estado. Devolve o jogo e o que falta informar. */
+  function montar(st) {
+    const maos = st.maos, nomes = [st.apelido || 'Adversário', 'Mestre'];
+    const g = new E.Game({
+      names: nomes, firstMao: st.comeca ? 1 : 0, seed: 'mesa:' + st.id,
+      players: [{ type: 'humano', id: 'mesa', apelido: st.apelido || null }, { type: 'bot', id: 'mestre' }],
+      dealFn: no => {
+        const m = maos[no - 1], usados = new Set([m.vira].concat(m.cartas));
+        return { hands: [makeDeck().map(c => c.id).filter(id => !usados.has(id)).slice(0, 3), m.cartas], vira: m.vira };
+      }
+    });
+    const rng = E.rngFrom(E.sha256('mesa:' + st.id + ':mestre')), mem = M.newMem();
+    const feed = [];
+    let corte = 0, hi = 0, ai = 0, precisa = 'mao';
+    g.on(ev => { const t = texto(ev, nomes, g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'mestre' : 'adversario' }, t)); });
+    const fecharMao = () => { // troca as cartas de enfeite do adversário pelo que realmente se viu
+      const rec = g.h.rec, m = maos[hi];
+      const vistas = rec.events.filter(e => e.t === 'play' && e.p === 0 && e.c).map(e => e.c);
+      const extra = (m.reveladas || []).filter(c => vistas.indexOf(c) < 0);
+      rec.start[0] = vistas.concat(extra).concat([null, null, null]).slice(0, 3);
+      rec.mesa = true;
+    };
+    if (!maos.length) return { g, feed, corte, precisa, nomes };
+    g.start();
+    for (let guard = 0; guard < 5000; guard++) {
+      const h = g.h;
+      if (g.over) { fecharMao(); precisa = 'fim'; break; }
+      if (h.phase === 'handover') {
+        fecharMao();
+        if (ai < maos[hi].acts.length) throw new Error('há lances informados depois do fim da mão ' + (hi + 1));
+        if (hi + 1 >= maos.length) { precisa = 'mao'; break; }
+        g.act(0, { type: 'next' }); hi++; ai = 0; continue;
+      }
+      if (h.phase === 'reveal') { g.act(h.turn, { type: 'hide' }); continue; }
+      if (h.turn === 1) {
+        let a = M.decide(g.viewFor(1), rng, mem);
+        if (!g.isLegal(1, a)) a = g.legal(1)[0];
+        g.act(1, a); continue;
+      }
+      const acts = maos[hi].acts;
+      if (ai >= acts.length) { precisa = 'jogada'; break; }
+      corte = feed.length;
+      lance(g, acts[ai++], maos[hi]);
+    }
+    return { g, feed, corte, precisa, nomes };
+  }
+
+  function lance(g, a, m) {
+    const h = g.h, leg = g.legal(0), tem = t => leg.some(x => x.type === t);
+    const map = { truco: 'raise', aceito: 'accept', corro: 'run', desisto: 'fold', vou: 'go' };
+    if (a.t === 'carta') {
+      if (!tem('play')) throw new Error('agora não é hora de jogar carta');
+      if (a.cov && !g.canCover()) throw new Error('carta coberta só da 2ª vaza em diante');
+      let idx = 0;
+      if (a.c) {
+        const usadas = new Set([m.vira].concat(m.cartas));
+        h.rec.events.forEach(e => { if (e.t === 'play' && e.p === 0 && e.c) usadas.add(e.c); });
+        if (usadas.has(a.c)) throw new Error('a carta ' + a.c + ' já apareceu nesta mão (vira, mão do Mestre ou já jogada)');
+        const j = h.hands[0].findIndex(c => c.id === a.c);
+        if (j >= 0) idx = j; else h.hands[0][0] = cardFromId(a.c);
+      } else if (!a.cov) throw new Error('faltou dizer qual carta');
+      g.act(0, { type: 'play', index: idx, cov: !!a.cov });
+      if (!a.c) { const ev = h.rec.events.filter(e => e.t === 'play' && e.p === 0).pop(); ev.c = null; }
+      return;
+    }
+    const tipo = map[a.t];
+    if (!tipo) throw new Error('lance desconhecido: ' + a.t);
+    if (!tem(tipo)) throw new Error('"' + a.t + '" não vale agora. Opções: ' + (opcoes(g).join(', ') || 'nenhuma'));
+    g.act(0, { type: tipo });
+  }
+
+  function opcoes(g) {
+    const leg = g.legal(0), out = [], tem = t => leg.some(x => x.type === t);
+    if (tem('play')) { out.push('carta'); if (g.canCover()) out.push('coberta'); }
+    if (tem('raise')) out.push('truco');
+    if (tem('accept')) out.push('aceito');
+    if (tem('run')) out.push('corro');
+    if (tem('fold')) out.push('desisto');
+    if (tem('go')) out.push('vou');
+    return out;
+  }
+
+  /* o que mostrar para cada acontecimento; para o Mestre, vem como ORDEM para quem segura as cartas dele */
+  function texto(ev, nomes, g) {
+    const eu = ev.p === 1, adv = nomes[0];
+    switch (ev.t) {
+      case 'deal': return null;
+      case 'play':
+        if (eu) return { tipo: 'ordem', carta: ev.c, coberta: !!ev.cov, texto: ev.cov ? `Jogue o ${ev.c} virado para baixo (coberta)` : `Jogue o ${ev.c}` };
+        return { tipo: 'info', texto: ev.c ? `${adv} jogou ${ev.c}${ev.cov ? ' coberta' : ''}` : `${adv} jogou uma carta coberta` };
+      case 'raise': return eu ? { tipo: 'ordem', texto: `Peça ${LEVEL_NAME[ev.level]}! (vale ${ev.level})` } : { tipo: 'info', texto: `${adv} pediu ${LEVEL_NAME[ev.level]}` };
+      case 'accept': return eu ? { tipo: 'ordem', texto: `Aceite — a mão vale ${ev.value}` } : { tipo: 'info', texto: `${adv} aceitou — vale ${ev.value}` };
+      case 'run': return eu ? { tipo: 'ordem', texto: 'Corra do pedido' } : { tipo: 'info', texto: `${adv} correu` };
+      case 'fold': return eu ? { tipo: 'ordem', texto: g.h.phase === 'onze' ? 'Não jogue esta mão (corra)' : 'Desista da mão' } : { tipo: 'info', texto: `${adv} desistiu da mão` };
+      case 'go': return eu ? { tipo: 'ordem', texto: 'Jogue a mão de onze — vale 3' } : { tipo: 'info', texto: `${adv} decidiu jogar a mão de onze — vale 3` };
+      case 'round': return { tipo: 'vaza', texto: ev.w === 't' ? `${ORD[ev.r]} vaza: empate` : `${ORD[ev.r]} vaza: ${nomes[ev.w]}` };
+      case 'hand': return { tipo: 'mao', texto: ev.w == null ? 'Mão empatada: ninguém marca' : `${nomes[ev.w]} levou ${ev.points} ${ev.points === 1 ? 'ponto' : 'pontos'} · placar ${adv} ${ev.score[0]} × ${ev.score[1]} Mestre` };
+      case 'match': return { tipo: 'fim', texto: `Fim de jogo — ${nomes[ev.w]} venceu` };
+    }
+    return null;
+  }
+
+  /* fotografia do jogo: tudo o que a tela (ou quem chama a API) precisa */
+  function foto(st) {
+    const r = montar(st), g = r.g, h = g.h;
+    const s = {
+      id: st.id, apelido: st.apelido || null, placar: { adversario: g.score[0], mestre: g.score[1] },
+      precisa: r.precisa, mao: st.maos.length, novidades: r.feed.slice(r.corte), historico: r.feed,
+      fim: g.over, vencedor: g.over ? (g.matchWinner === 1 ? 'mestre' : 'adversario') : null
+    };
+    if (h) {
+      const viva = r.precisa === 'jogada';
+      Object.assign(s, {
+        vira: h.vira.id, manilha: RANKS[h.mr], tipo: h.kind, vale: h.value, quemEMao: h.mao === 1 ? 'mestre' : 'adversario',
+        pedido: h.pending ? { de: h.pending.by === 1 ? 'mestre' : 'adversario', valor: h.pending.level } : null,
+        cartasDoMestre: viva ? h.hands[1].map(c => c.id) : [],
+        vazas: h.rounds.map(rd => ({ adversario: jog(rd.plays[0]), mestre: jog(rd.plays[1]), ganhou: rd.winner == null ? null : rd.winner === 't' ? 'empate' : rd.winner === 1 ? 'mestre' : 'adversario' })),
+        opcoes: viva ? opcoes(g) : [], proximoPedido: viva && g.legal(0).some(x => x.type === 'raise') ? g.legal(0).find(x => x.type === 'raise').level : null,
+        usadas: viva ? usadasNaMao(h, st.maos[st.maos.length - 1]) : []
+      });
+    }
+    if (r.precisa === 'mao' && !g.over) {
+      const mao = g.handNo === 0 ? (st.comeca ? 1 : 0) : g.dealer; // o mão alterna a cada mão
+      s.proximaMao = { numero: st.maos.length + 1, quemEMao: mao === 1 ? 'mestre' : 'adversario' };
+    }
+    return { foto: s, registro: g.over ? registro(st, g) : null };
+  }
+  const jog = pl => !pl ? null : pl.cov ? { coberta: true, carta: null } : { carta: pl.c.id };
+  function usadasNaMao(h, m) {
+    const u = [m.vira].concat(m.cartas);
+    h.rec.events.forEach(e => { if (e.t === 'play' && e.p === 0 && e.c) u.push(e.c); });
+    return u;
+  }
+  function registro(st, g) {
+    const rec = JSON.parse(JSON.stringify(g.record));
+    rec.id = 'mesa-' + st.id; rec.kind = 'mesa'; rec.ts = st.ts || Date.now(); rec.jogador = st.apelido || null;
+    return rec;
+  }
+
+  /* aplica uma chamada do protocolo. st = estado atual (ou null para 'nova'). Devolve { estado, foto, registro }. */
+  function aplicar(st, b) {
+    b = b || {};
+    const acao = String(b.acao || '').toLowerCase();
+    if (acao === 'nova') {
+      const c = String(b.comeca || 'adversario').toLowerCase();
+      st = { v: 1, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, comeca: c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      return Object.assign({ estado: st }, foto(st));
+    }
+    if (!st) throw new Error('mesa não encontrada');
+    const novo = JSON.parse(JSON.stringify(st));
+    const antes = foto(st).foto;
+    const ultima = novo.maos[novo.maos.length - 1];
+    if (acao === 'desfazer') {
+      if (!ultima) throw new Error('nada para desfazer');
+      if (ultima.reveladas) delete ultima.reveladas;
+      else if (ultima.acts.length) ultima.acts.pop();
+      else novo.maos.pop();
+    } else if (acao === 'mao') {
+      if (antes.fim) throw new Error('a partida já acabou');
+      if (antes.precisa !== 'mao') throw new Error('a mão atual ainda não terminou');
+      const vira = carta(b.vira), cartas = (b.cartas || []).map(carta);
+      if (cartas.length !== 3 || new Set(cartas.concat([vira])).size !== 4) throw new Error('informe a vira e 3 cartas diferentes para o Mestre');
+      novo.maos.push({ vira, cartas, acts: [] });
+    } else if (acao === 'revelar') {
+      if (!ultima || antes.precisa === 'jogada') throw new Error('só dá para revelar as cartas depois que a mão termina');
+      const cs = (b.cartas || []).map(carta), proib = new Set([ultima.vira].concat(ultima.cartas));
+      if (!cs.length || cs.length > 3 || cs.some(c => proib.has(c))) throw new Error('cartas reveladas inválidas');
+      ultima.reveladas = cs;
+    } else {
+      if (antes.precisa !== 'jogada') throw new Error(antes.fim ? 'a partida já acabou' : 'antes informe a vira e as cartas do Mestre (acao "mao")');
+      if (acao === 'carta' || acao === 'coberta') {
+        const cov = acao === 'coberta' || !!b.coberta;
+        ultima.acts.push({ t: 'carta', c: b.carta ? carta(b.carta) : null, cov });
+      } else if (['truco', 'aceito', 'corro', 'desisto', 'vou'].indexOf(acao) >= 0) ultima.acts.push({ t: acao });
+      else throw new Error('ação desconhecida: "' + acao + '"');
+    }
+    return Object.assign({ estado: novo }, foto(novo)); // se o lance for inválido, foto() lança e nada é gravado
+  }
+
+  const api = { aplicar, foto, carta, NAIPE, opcoes };
+  if (NODE) module.exports = api; else root.TrucoMesa = api;
+})(typeof window !== 'undefined' ? window : globalThis);

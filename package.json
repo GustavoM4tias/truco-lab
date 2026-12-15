@@ -1,0 +1,8 @@
+{
+  "name": "truco-lab",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Truco paulista 1x1 para estudo de aprendizado de máquina",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@neondatabase/serverless": "^1.0.0" }
+}
