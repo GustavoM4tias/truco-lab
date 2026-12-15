@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truco Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Hanken+Grotesk:wght@400..800&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-top">
+  <div class="brand"><span class="brand-mark">♣</span><div><b>Truco Lab</b><small>paulista · 1x1 · até 12 pontos</small></div></div>
+  <nav id="tabs">
+    <button data-tab="play" class="on">Jogar</button>
+    <button data-tab="bots">Bot × Bot</button>
+    <button data-tab="history">Histórico</button>
+    <button data-tab="data">Dados</button>
+    <button data-tab="rules">Regras</button>
+  </nav>
+  <span id="storage" class="storage"></span>
+</header>
+<main>
+  <section id="view-play" class="view"></section>
+  <section id="view-bots" class="view" hidden></section>
+  <section id="view-history" class="view" hidden></section>
+  <section id="view-data" class="view" hidden></section>
+  <section id="view-rules" class="view" hidden></section>
+</main>
+<script src="engine.js"></script>
+<script src="bots.js"></script>
+<script src="analise.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
