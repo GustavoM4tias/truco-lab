@@ -155,7 +155,7 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2 };
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -263,8 +263,19 @@
         const post = pw * beta / (pw * beta + (1 - pw) || 1);        // chance de ser blefe, dado que ele pediu
         const need = payNeed(view, view.value, view.pending.level).need; // conta da aposta, pelo placar
         stats.certeza++;
-        if (post > need || runLosesMatch) { if (mem) mem.pubCall = { hand: view.handNo, score: view.score[me] }; return { type: 'accept' }; }
-        return { type: 'run' };
+        const pagar = () => { if (mem) mem.pubCall = { hand: view.handNo, score: view.score[me] }; return { type: 'accept' }; };
+        if (runLosesMatch) return pagar();
+        if (!TILT.pm) return post > need ? pagar() : { type: 'run' };
+        // Regra mista: correr sempre que a conta não fecha deixa qualquer blefe dar lucro. Pago numa frequência
+        // em torno da que tira o lucro do blefe (2V/(L+V)), mais com carta forte na mesa, menos com fraca,
+        // e corrigida pelo que já vi dele nesta partida (quantos dos pedidos que paguei eram blefe).
+        const V = view.value, L = view.pending.level, q = 1 - pw;
+        const bEq = q >= 1 ? 1 : Math.min(1, q / (1 - q) * need / (1 - need));     // blefe "de equilíbrio" dele
+        const visto = mem ? ((mem.pubW + 1) / (mem.pubW + mem.pubL + 3)) * 3 : 1;   // 1 = blefa o esperado
+        const b2 = Math.max(0.02, Math.min(1, (TILT.pl * bEq + (1 - TILT.pl) * TILT.beta0) * visto));
+        const post2 = pw * b2 / (pw * b2 + (1 - pw) || 1);
+        const pa = Math.max(0, Math.min(1, 2 * V / (L + V) * Math.pow(post2 / Math.max(need, 0.05), TILT.pg)));
+        return rng() < pa ? pagar() : { type: 'run' };
       }
       const pr = lookup(encode(view).idx);
       if (!pr) { const a = fallback(); return (a.type === 'run' && runLosesMatch) ? { type: 'accept' } : a; }
