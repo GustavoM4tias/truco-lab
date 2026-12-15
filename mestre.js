@@ -155,7 +155,7 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1 };
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -217,14 +217,15 @@
       // Minha última carta já está na mesa: o adversário SABE se ganha. Ele pede com todas as cartas que
       // ganham e blefa com parte das que perdem (taxa beta, ajustada pelo que já vi dele nesta partida).
       const mineT = view.rounds[view.roundIdx].plays[me];
-      if (!view.hand.length && mineT && !mineT.cov) {
+      const decisiva = () => resolveResults(view.results.concat([me])).done && resolveResults(view.results.concat([opp])).done;
+      if (mineT && !mineT.cov && (!view.hand.length || (TILT.dv && decisiva()))) { // minha carta na mesa decide a mão
         const mr = view.manilha, ms = s14(mineT.c, mr), known = new Set([view.vira.id]);
         view.rounds.forEach(r => r.plays.forEach(pl => pl && pl.c && known.add(pl.c.id)));
         let w = 0, n = 0;
         for (const c of makeDeck()) {
           if (known.has(c.id)) continue;
           const x = s14(c, mr), z = resolveResults(view.results.concat([ms > x ? me : x > ms ? opp : 't']));
-          n++; if (z.winner === me) w++;
+          n++; if (z.winner === me) w++; else if (!z.done) w += 0.5;
         }
         const pw = n ? w / n : 0;
         const beta = Math.max(0.05, Math.min(1, TILT.beta0 + (mem ? 0.2 * mem.pubW - 0.1 * mem.pubL : 0)));
