@@ -1,4 +1,5 @@
 /* GET  /api/partidas?jogador=Fulano&limite=200   partidas jogadas no site (sem as do Modo Mesa)
+ * GET  /api/partidas?fonte=mesa                  só as do Modo Mesa / API
  * GET  /api/partidas?todos=1&desde=<ms>          tudo, inclusive Modo Mesa (para o estudo)
  * POST /api/partidas  (um registro ou uma lista) grava; a partida é refeita no servidor para conferir */
 const E = require('../engine.js');
@@ -31,6 +32,8 @@ module.exports = async (req, res) => {
       if (!ehAdmin(req)) return res.status(401).json({ erro: 'só o administrador vê o histórico' });
       const rows = p.todos
         ? await q`select rec from partidas where ts > ${desde} order by ts desc limit ${lim}`
+        : p.fonte === 'mesa'
+          ? await q`select rec from partidas where tipo = 'mesa' order by ts desc limit ${lim}`
         : jog
           ? await q`select rec from partidas where tipo <> 'mesa' and jogador = ${jog} order by ts desc limit ${lim}`
           : await q`select rec from partidas where tipo <> 'mesa' order by ts desc limit ${lim}`;

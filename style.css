@@ -441,3 +441,7 @@ dialog.login .inp{max-width:none}
 .voz-liga input { width: 22px; height: 22px; flex: none; }
 .voz-painel { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,.18); }
 .voz-painel .voz-carta { flex: 1 1 100%; text-align: left; font-size: 1.05rem; padding: 14px 16px; }
+
+.hist-fonte { gap: 8px; margin: 6px 0 10px; }
+.hist-fonte .btn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pill.mesa { background: var(--ink); color: #fff; border-color: var(--ink); }

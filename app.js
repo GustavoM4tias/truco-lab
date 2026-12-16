@@ -545,12 +545,14 @@
   }
 
   /* ---------- Histórico ---------- */
-  const kindPill = m => h('span', { class: 'pill ' + m.kind }, m.kind === 'humano' ? 'você × bot' : m.kind === 'assistida' ? 'bot × bot' : m.kind);
+  const kindPill = m => h('span', { class: 'pill ' + m.kind }, m.kind === 'humano' ? 'você × bot' : m.kind === 'assistida' ? 'bot × bot' : m.kind === 'mesa' ? 'via API' : m.kind);
+  let histFonte = 'jogadas'; // 'jogadas' = dentro da plataforma; 'mesa' = partidas vindas da API (Modo Mesa)
   async function renderHistory(detail) {
     const root = views.history;
     if (detail) return root.replaceChildren(detail);
     let matches = [];
-    try { matches = await Data.list('jogadas'); } catch (e) { /* mostra vazio */ }
+    const api = histFonte === 'mesa';
+    try { matches = await Data.list(histFonte); } catch (e) { /* mostra vazio */ }
     matches.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     const rows = matches.map(m => h('tr', { class: 'click', onclick: () => renderHistory(matchDetail(m)) },
       h('td', {}, when(m.ts)),
@@ -566,18 +568,23 @@
       renderHistory();
     } });
     root.replaceChildren(h('div', { class: 'setup' },
-      h('div', {}, h('h2', {}, 'Histórico'), h('p', { class: 'sub' }, noBanco()
+      h('div', {}, h('h2', {}, 'Histórico'),
+        h('div', { class: 'row hist-fonte', role: 'tablist' }, [['jogadas', 'Na plataforma'], ['mesa', 'Via API']].map(([f, nome]) =>
+          h('button', { class: 'btn' + (histFonte === f ? ' on' : ''), role: 'tab', 'aria-selected': String(histFonte === f), onclick: () => { histFonte = f; renderHistory(); } }, nome))),
+        h('p', { class: 'sub' }, api
+        ? 'Partidas jogadas pela API ou pela aba Mesa, com as cartas informadas por quem chamou. Só entram aqui as que foram até o fim. Clique numa partida para ver as mãos e cada lance.'
+        : noBanco()
         ? 'Partidas gravadas no banco' + (apelido() ? ' com o apelido "' + apelido() + '"' : '') + '. Clique numa partida para ver as mãos, as cartas dos dois lados e cada lance.'
         : Net.ok
         ? 'Partidas gravadas em disco (dados/partidas.jsonl). Clique numa partida para ver as mãos, as cartas dos dois lados e cada lance.'
         : 'Partidas guardadas neste navegador (últimas 40). Clique numa partida para ver as mãos, as cartas dos dois lados e cada lance.')),
       h('div', { class: 'row' },
-        h('button', { class: 'btn', disabled: !matches.length, onclick: () => download('truco-lab-partidas.json', JSON.stringify(matches, null, 1), 'application/json') }, 'Exportar partidas (.json)'),
-        h('button', { class: 'btn', onclick: () => file.click() }, 'Importar partidas (.json)'), file,
-        Net.ok ? null : h('button', { class: 'btn', disabled: !matches.length, onclick: () => { if (confirm('Apagar todo o histórico deste navegador?')) { Store.set(K_MATCHES, []); renderHistory(); } } }, 'Limpar histórico')),
+        h('button', { class: 'btn', disabled: !matches.length, onclick: () => download(api ? 'truco-lab-partidas-api.json' : 'truco-lab-partidas.json', JSON.stringify(matches, null, 1), 'application/json') }, 'Exportar partidas (.json)'),
+        api ? null : h('button', { class: 'btn', onclick: () => file.click() }, 'Importar partidas (.json)'), file,
+        Net.ok || api ? null : h('button', { class: 'btn', disabled: !matches.length, onclick: () => { if (confirm('Apagar todo o histórico deste navegador?')) { Store.set(K_MATCHES, []); renderHistory(); } } }, 'Limpar histórico')),
       h('div', { class: 'box' }, h('h4', {}, `Partidas (${matches.length})`),
         matches.length ? h('div', { class: 'scroll' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, ['Quando', 'Tipo', 'Jogadores', 'Placar', 'Vencedor', 'Mãos'].map(x => h('th', {}, x)))), h('tbody', {}, rows)))
-          : h('p', { class: 'sub' }, 'Nenhuma partida ainda. Jogue uma na aba Jogar ou assista uma em Bot × Bot.'))));
+          : h('p', { class: 'sub' }, api ? 'Nenhuma partida pela API terminou ainda.' : 'Nenhuma partida ainda. Jogue uma na aba Jogar ou assista uma em Bot × Bot.'))));
   }
   function download(name, text, type) {
     const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
@@ -590,6 +597,7 @@
       const played = new Set(r.events.filter(e => e.t === 'play').map(e => e.c));
       const covered = new Set(r.events.filter(e => e.t === 'play' && e.cov).map(e => e.c));
       const chips = p => h('div', { class: 'chips' }, r.start[p].map(id => {
+        if (!id) return h('span', { class: 'chip used', title: 'carta que não foi jogada: ninguém soube qual era' }, '?');
         const c = cardFromId(id);
         return h('span', { class: `chip${c.s === 0 || c.s === 2 ? ' red' : ''}${c.r === mr ? ' man' : ''}${played.has(id) ? '' : ' used'}${covered.has(id) ? ' cov' : ''}` }, id);
       }));
@@ -602,15 +610,15 @@
           r.score ? h('span', { class: 'muted' }, `placar ${r.score[0]} x ${r.score[1]}`) : null),
         h('div', { class: 'hand-body' },
           h('div', {}, h('div', { class: 'sub tight' }, names[0]), chips(0), h('div', { class: 'sub tight' }, names[1]), chips(1),
-            h('small', { class: 'muted' }, 'Apagadas: não foram jogadas. Tracejadas: jogadas cobertas.')),
+            h('small', { class: 'muted' }, 'Apagadas: não foram jogadas. Tracejadas: jogadas cobertas.' + (m.kind === 'mesa' ? ' “?”: carta do adversário que não foi jogada.' : ''))),
           h('div', { class: 'tl-list' }, lines)));
     });
-    const v = m.seed && m.schema >= 2 ? E.verifyRecord(m) : null;
+    const v = m.kind !== 'mesa' && m.seed && m.schema >= 2 ? E.verifyRecord(m) : null;
     return h('div', { class: 'setup' },
       h('div', { class: 'row vs' },
         h('button', { class: 'btn', onclick: () => renderHistory() }, '← Voltar'),
         h('h2', { class: 'flat' }, `${names[0]} × ${names[1]}`), m.final ? h('b', {}, `${m.final[0]} x ${m.final[1]}`) : null,
-        v ? h('span', { class: v.ok ? 'win' : 'lose' }, v.ok ? '✓ semente conferida' : '✗ semente não confere') : h('span', { class: 'muted' }, 'sem semente (regras v1)')),
+        v ? h('span', { class: v.ok ? 'win' : 'lose' }, v.ok ? '✓ semente conferida' : '✗ semente não confere') : h('span', { class: 'muted' }, m.kind === 'mesa' ? 'cartas informadas pela API' : 'sem semente (regras v1)')),
       h('div', {}, hands));
   }
 
