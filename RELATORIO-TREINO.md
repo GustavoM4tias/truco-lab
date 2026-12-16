@@ -206,5 +206,6 @@ mp 30: 72,3%). O perfil é refeito no servidor a cada partida gravada; `node ml/
 Limite: a prova usa bots de estilo fixo; gente muda de estilo, então o ganho real tende a ser menor.
 
 ## Apoio a deficientes visuais (16/12/2026) — em desenvolvimento
-
-O jogo ditado, para quem não enxerga, está em desenvolvimento como aplicativo à parte, usando o Mestre pela API (`/api/mesa`). Uma primeira versão por voz foi escrita e está guardada no histórico do Git (commit "Modo voz").
+- **Leitura e narração** é uma opção de ligar ou não, na tela inicial do Jogar (fica guardada no aparelho). Ligada: o site narra vira, manilha, cartas, lances e placar; teclas 1 2 3 jogam a carta (1 = a mais forte), T truco, A aceita, C corre, B coberta, R repete, P placar, H ajuda. Dá para usar a voz do site ou o leitor de tela da pessoa.
+- Conferido no navegador: liga, narra a mão, joga carta e pede truco pelo teclado, sem erro. Ainda não testado com áudio de verdade nem com TalkBack, VoiceOver ou NVDA.
+- A API (`/api/mesa`) continua igual; documentação em `plataforma/API.md`.
