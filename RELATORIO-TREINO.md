@@ -216,3 +216,4 @@ Limite: a prova usa bots de estilo fixo; gente muda de estilo, então o ganho re
 - Cada partida grava o campo `memoria`: `desligada`, `apelido` (usou o perfil do apelido), `geral` (perfil médio, jogador novo) ou `nenhuma` (ligada, mas sem perfil disponível). Partidas anteriores a esta data não têm o campo; de 15/12 à noite até aqui a memória estava ligada.
 - Comparação a fazer: ~20 partidas de cada jeito no mesmo apelido.
 - API da mesa: o lado da plataforma passou a se chamar `jogador` nos dados (antes `mestre`); segue sem memória entre partidas.
+- API da mesa e aba Mesa: retirados `desfazer` e `revelar`. Regra dada pelo Gustavo: partida iniciada não volta (sem margem para erro do dealer) e carta do adversário que não foi jogada nunca é conhecida.
