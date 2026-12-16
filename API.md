@@ -67,36 +67,69 @@ Cada item de `novidades` tem:
 
 O `texto` dos lances do jogador vem como instrução para quem segura as cartas dele ("Jogue o 3♣", "Peça truco!"). Para narrar a partida, use `quem`, `tipo` e `carta` e monte a frase do seu jeito ("O jogador jogou três de paus").
 
-## Exemplo
-Começa a partida:
+## Exemplo: uma mão inteira
+Ana joga contra o jogador. A vira é o 5 de ouros, então a manilha é o 6. O jogador recebeu 3 de espadas, 6 de paus e rei de copas.
+Abaixo, só os campos principais de cada resposta.
+
+**1. Começa a partida. Ana é mão.**
 ```
-POST /api/mesa
-{"acao":"nova","apelido":"Exemplo","comeca":"adversario"}
+Envia:  {"acao":"nova","apelido":"Ana","comeca":"adversario"}
+Volta:  {"id":"a1b2c3d4e5","precisa":"mao","placar":{"adversario":0,"jogador":0}}
 ```
+
+**2. Cartas dadas: informa a vira e as 3 do jogador.**
 ```
-{"id":"3243d3ae03","placar":{"adversario":0,"jogador":0},"precisa":"mao","fim":false,
- "proximaMao":{"numero":1,"quemEMao":"adversario"}}
+Envia:  {"id":"a1b2c3d4e5","acao":"mao","vira":"5o","cartas":["3e","6p","kc"]}
+Volta:  {"precisa":"jogada","vale":1,"opcoes":["carta","truco","desisto"]}
 ```
-Dá as cartas da mão:
+
+**3. Ana joga o ás de espadas.**
 ```
-{"id":"3243d3ae03","acao":"mao","vira":"7c","cartas":["3p","ae","4o"]}
+Envia:  {"id":"a1b2c3d4e5","acao":"carta","carta":"ae"}
+Volta:  {"precisa":"jogada","vale":1,"opcoes":["carta","coberta","truco","desisto"],
+         "novidades":["Ana jogou A♠","Jogue o K♥","1ª vaza: Ana"]}
 ```
+O jogador respondeu com o rei de copas e perdeu a primeira vaza.
+
+**4. Ana pede truco.**
 ```
-{"precisa":"jogada","vira":"7♥","manilha":"Q","vale":1,"opcoes":["carta","truco","desisto"],"novidades":[]}
+Envia:  {"id":"a1b2c3d4e5","acao":"truco"}
+Volta:  {"precisa":"jogada","vale":3,"opcoes":["carta","coberta","desisto"],
+         "novidades":["Ana pediu TRUCO","Aceite — a mão vale 3"]}
 ```
-O adversário joga o dois de copas:
+O jogador aceitou.
+
+**5. Ana joga o dois de paus.**
 ```
-{"id":"3243d3ae03","acao":"carta","carta":"2c"}
+Envia:  {"id":"a1b2c3d4e5","acao":"carta","carta":"2p"}
+Volta:  {"precisa":"jogada","vale":3,"pedido":{"de":"jogador","valor":6},
+         "opcoes":["truco","aceito","corro"],
+         "novidades":["Ana jogou 2♣","Peça SEIS! (vale 6)"]}
 ```
+Antes de responder à carta, o jogador pediu seis. Ana precisa decidir.
+
+**6. Ana aceita.**
 ```
-{"precisa":"jogada","opcoes":["carta","coberta","truco","desisto"],
- "novidades":[
-  {"quem":"adversario","tipo":"info","texto":"Exemplo jogou 2♥"},
-  {"quem":"jogador","tipo":"ordem","carta":"3♣","coberta":false,"texto":"Jogue o 3♣"},
-  {"quem":null,"tipo":"vaza","texto":"1ª vaza: Jogador"},
-  {"quem":"jogador","tipo":"ordem","carta":"A♠","coberta":false,"texto":"Jogue o A♠"}]}
+Envia:  {"id":"a1b2c3d4e5","acao":"aceito"}
+Volta:  {"precisa":"jogada","vale":6,"opcoes":["carta","coberta","truco","desisto"],
+         "novidades":["Ana aceitou — vale 6","Jogue o 3♠","2ª vaza: Jogador","Jogue o 6♣"]}
 ```
-(As respostas acima estão encurtadas; a de verdade traz todos os campos da tabela.)
+O jogador ganhou a segunda vaza com o três e já abriu a terceira com o 6 de paus, que é o zap.
+
+**7. Ana joga o valete de ouros.**
+```
+Envia:  {"id":"a1b2c3d4e5","acao":"carta","carta":"jo"}
+Volta:  {"precisa":"mao","placar":{"adversario":0,"jogador":6},
+         "proximaMao":{"numero":2,"quemEMao":"jogador"},
+         "novidades":["Ana jogou J♦","3ª vaza: Jogador","Jogador levou 6 pontos · placar Ana 0 × 6 Jogador"]}
+```
+A mão acabou: 6 pontos para o jogador.
+
+**8. Próxima mão.** `precisa` voltou a ser `mao`: dá as cartas de novo e repete a partir do passo 2. Segue assim até a resposta vir com `"fim": true` e o `vencedor`.
+
+Regra prática: olhe sempre o `precisa` e o `opcoes` da última resposta. Eles dizem o que enviar em seguida.
+
+(Nas respostas de verdade, cada item de `novidades` vem completo, com `quem`, `tipo` e `texto`; aqui aparece só o texto.)
 
 ## Erros
 A resposta vem com `{"erro":"..."}` e nada é gravado. Os comuns:
