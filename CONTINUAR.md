@@ -32,6 +32,8 @@ Limite que vale para as três: o Mestre é para treino, estudo e baralho físico
 - Contra gente de verdade: Gustavo 13 × 15 Mestre (28 partidas; pela medição de sorte, empate técnico: 49% de mãos boas, 50% dos pontos); Taketa 1 × 2.
 - Ferramentas de estudo: `ml/sorte.js` (sorte × jogo), `ml/pedidos.js` (quanto rende cada tipo de pedido), `ml/memoria.js` (refaz os perfis dos jogadores no banco), `ml/versoes.js` (compara versões).
 
+- Memória entre partidas é opção na tela inicial do Jogar, desligada por padrão; cada partida grava o campo `memoria`. Leitura e narração (voz) também é opção, desligada por padrão.
+
 ## Rotina de estudo
 - Baixar partidas do site: `node ml/baixar.js` → `dados/partidas-online.jsonl`
 - Auditar: `node ml/auditoria.js <arquivo.jsonl>`
