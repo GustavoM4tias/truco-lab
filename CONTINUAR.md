@@ -19,8 +19,9 @@ Estado em 15/12/2026.
 - Tabela instalada: treino 3 (`dados/treino-3/mestre-tabela-v2.js`, 184,9 mi de mãos). Treinos 4 e 5 não melhoraram: o treino chegou no teto.
 - Regras por cima da tabela (em `plataforma/mestre.js`, constantes `TILT`): risco pelo placar, conta de aposta com a carta na mesa,
   teto de blefe com mão perdida (`bc`), ganhar a 1ª vaza com resto fraco (`fv`), carta decisiva na mesa após empate (`dv`).
-- Prova contra 32 perfis: 71,9% (`node ml/prova.js 1500 6 mestre <semente>`). Treino 6 (1,72 bi de mãos) empatou: treino bruto chegou no teto.
-- Contra gente de verdade: Gustavo 9 × 8 Mestre (17 partidas; nas 6 últimas, Mestre 4 × 2); Taketa 1 × 2 Mestre.
+- Prova contra 32 perfis: 71,7% sem memória e 72,2% com memória entre partidas (`MESTRE_MEMORIA=1 node ml/prova.js 1500 6 mestre <semente>`). Treino bruto chegou no teto.
+- Contra gente de verdade: Gustavo 13 × 15 Mestre (28 partidas; pela medição de sorte, empate técnico: 49% de mãos boas, 50% dos pontos); Taketa 1 × 2.
+- Ferramentas de estudo: `ml/sorte.js` (sorte × jogo), `ml/pedidos.js` (quanto rende cada tipo de pedido), `ml/memoria.js` (refaz os perfis dos jogadores no banco), `ml/versoes.js` (compara versões).
 
 ## Rotina de estudo
 - Baixar partidas do site: `node ml/baixar.js` → `dados/partidas-online.jsonl`
