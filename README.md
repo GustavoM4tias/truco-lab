@@ -5,7 +5,7 @@ O Truco Lab é um estudo de aprendizado de máquina no truco paulista 1x1. Três
 
 1. **Um jogador forte.** O Mestre tem que ganhar muito, e de adversários variados, não de um só estilo. É a medida do estudo.
 2. **Agente treinador.** O Mestre existe para formar ótimos jogadores: a pessoa joga contra ele, revê cada mão no Histórico e vê onde errou. A evolução prevista é ele comentar as jogadas e sugerir a melhor.
-3. **Apoio a deficientes visuais.** Hoje não há plataforma de truco online que dite o jogo. O Mestre fica disponível por API (`/api/mesa`) para um aplicativo à parte, que fala as cartas e os lances, servir de parceiro de treino e de apoio a quem não enxerga. Essa frente está em desenvolvimento.
+3. **Apoio a deficientes visuais.** Hoje não há plataforma de truco online que dite o jogo. Aqui há a opção **Leitura e narração**, que se liga na tela inicial do Jogar: o site fala a vira, as cartas, cada lance e o placar, e o jogo inteiro se faz pelo teclado ou por botões lidos por leitor de tela. O Mestre também fica disponível por API para aplicativos de fora (`plataforma/API.md`). Essa frente segue em desenvolvimento.
 
 Limite que vale para as três: o Mestre é para treino, estudo e baralho físico. Não é para consulta durante partida online contra outras pessoas.
 

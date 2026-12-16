@@ -189,7 +189,7 @@
   function opcoesEl(h, aoMudar) {
     const box = h('div', { class: 'voz-opcoes' });
     const chk = h('input', { type: 'checkbox', id: 'voz-on', checked: cfg.on, onchange: e => { cfg.on = e.target.checked; salvar(); if (cfg.on) falar('Modo voz ligado. Durante a partida, aperte H para ouvir as teclas.', true); else calar(); aoMudar(); } });
-    box.append(h('label', { class: 'voz-liga', for: 'voz-on' }, chk, ' Modo voz (acessível): o jogo é narrado e jogado pelo teclado ou por botões'));
+    box.append(h('label', { class: 'voz-liga', for: 'voz-on' }, chk, ' Leitura e narração (modo voz): o jogo é narrado e jogado pelo teclado ou por botões'));
     if (cfg.on) {
       const sel = (rot, ops, val, fn) => h('label', { class: 'f' }, rot, h('select', { onchange: e => { fn(e.target.value); salvar(); } }, ops.map(([v, t]) => h('option', { value: v, selected: String(v) === String(val) }, t))));
       box.append(
