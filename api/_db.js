@@ -19,6 +19,8 @@ async function preparar() {
     await q`create table if not exists mesas (
       id text primary key, criada timestamptz not null default now(), atualizada timestamptz not null default now(),
       apelido text, fim boolean not null default false, estado jsonb not null)`;
+    await q`create table if not exists perfis (
+      apelido text primary key, atualizado timestamptz not null default now(), dados jsonb not null)`;
   })().catch(e => { pronto = null; throw e; });
   await pronto;
   return q;

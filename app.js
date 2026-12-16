@@ -425,9 +425,24 @@
         h('button', { class: 'btn gold big', onclick: startPlay }, 'Começar partida')),
       storageNote()));
   }
-  function startPlay() {
+  /* memória do Mestre: antes da partida, busca o que ele já observou deste apelido em partidas anteriores */
+  async function carregarPerfil(botId) {
+    const M = window.TrucoMestre;
+    if (!M || !M.setPrior) return;
+    M.setPrior(null);
+    if (botId !== 'mestre' || !Net.ok) return;
+    try {
+      const r = await Promise.race([Net.get('/api/perfil?apelido=' + encodeURIComponent(apelido())), new Promise((_, no) => setTimeout(() => no(new Error('demorou')), 2500))]);
+      if (!r || !r.perfil) return;
+      const p = Object.assign({}, r.perfil);
+      if (r.de !== 'apelido') { const t = (+p.R || 0) + (+p.A || 0), k = t > 6 ? 6 / t : 1; for (const c of M.CONT) p[c] = (+p[c] || 0) * k; } // jogador novo: média de todos, com peso menor
+      M.setPrior(p);
+    } catch (e) { /* sem perfil: começa do zero, como antes */ }
+  }
+  async function startPlay() {
     if (convidado() && !apelido()) { alert('Escreva um apelido para começar.'); const i = views.play.querySelector('.inp'); if (i) i.focus(); return; }
     if (screens.play) screens.play.destroy();
+    await carregarPerfil(playCfg.bot);
     const botId = playCfg.bot, p = profile(botId);
     const first = playCfg.first === 'voce' ? 0 : playCfg.first === 'bot' ? 1 : undefined;
     screens.play = new GameScreen(views.play, {
@@ -466,7 +481,7 @@
     const a = profile(botsCfg.a), b = profile(botsCfg.b);
     const names = a.id === b.id ? [a.name + ' (A)', b.name + ' (B)'] : [a.name, b.name];
     screens.bots = new GameScreen(views.bots, {
-      kind: 'bots', names, bots: [B.createBot(a.id), B.createBot(b.id)], botIds: [a.id, b.id],
+      kind: 'bots', names, bots: [(window.TrucoMestre && window.TrucoMestre.setPrior && window.TrucoMestre.setPrior(null), B.createBot(a.id)), B.createBot(b.id)], botIds: [a.id, b.id],
       players: [B.playerMeta(a.id), B.playerMeta(b.id)], speed: botsCfg.speed,
       onExit: renderBots, onAgain: startWatch
     });

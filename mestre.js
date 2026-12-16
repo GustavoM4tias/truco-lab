@@ -178,7 +178,7 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1 };
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -217,7 +217,36 @@
     }
     return Math.min(1, q / (1 - q) * need / (1 - need));
   }
-  const newMem = () => ({ pubW: 0, pubL: 0, pubCall: null, R: 0, A: 0, hands: 0, oppRaises: 0, hand: -1, seenRaise: 0, myRaise: null, myBluff: false, bF: 0, bC: 0 });
+  /* ---------- memória entre partidas ----------
+   * O que o Mestre OBSERVOU de um jogador (nunca cartas que ele não viu) vira um perfil de 10 contadores, guardado
+   * por apelido. Na partida seguinte ele já começa com essa leitura, em vez de recomeçar do zero. O perfil entra
+   * com peso limitado (TILT.mp observações), para que a partida atual continue mandando se o jogador mudar de estilo. */
+  const CONT = ['R', 'A', 'Rf', 'Af', 'hands', 'oppRaises', 'pubW', 'pubL', 'bF', 'bC'];
+  let PRIOR = null, ULT = null;
+  function newMem(prior) {
+    const m = { pubW: 0, pubL: 0, pubCall: null, R: 0, A: 0, Rf: 0, Af: 0, hands: 0, oppRaises: 0, hand: -1, seenRaise: 0, myRaise: null, myBluff: false, myAhead: false, bF: 0, bC: 0, base: null };
+    const p = prior === undefined ? PRIOR : prior;
+    if (p && TILT.mp) {
+      const par = (a, b, cap) => { const x = +p[a] || 0, y = +p[b] || 0, t = x + y, k = t > cap ? cap / t : 1; m[a] = x * k; m[b] = y * k; };
+      par('R', 'A', TILT.mp); par('Rf', 'Af', TILT.mp * 0.6); par('pubW', 'pubL', TILT.mp * 0.6); par('bF', 'bC', TILT.mp * 0.6);
+      const h = +p.hands || 0, k = h > TILT.mp * 2.4 ? TILT.mp * 2.4 / h : 1; m.hands = h * k; m.oppRaises = (+p.oppRaises || 0) * k;
+      m.base = {}; for (const c of CONT) m.base[c] = m[c];
+    }
+    return m;
+  }
+  const contadores = mem => { const o = {}; for (const c of CONT) o[c] = Math.max(0, mem[c] - (mem.base ? mem.base[c] : 0)); return o; }; // só o que foi visto NESTA partida
+  function juntar(perfil, delta, guarda) { // partidas antigas pesam um pouco menos a cada partida nova
+    const o = { n: ((perfil && perfil.n) || 0) + 1 }, g = guarda == null ? 0.9 : guarda;
+    for (const c of CONT) o[c] = +(((perfil && +perfil[c]) || 0) * g + (+delta[c] || 0)).toFixed(3);
+    return o;
+  }
+  /* chance de ele correr de um pedido meu; quando estou 3+ pontos na frente uso o que vi nessa situação (quem
+   * está atrás costuma pagar mais), puxado para a taxa geral enquanto há poucos casos */
+  function fCorre(mem, view) {
+    const f = (mem.R + TILT.pf * TILT.w) / (mem.R + mem.A + TILT.w);
+    if (TILT.ma && view.score[view.me] - view.score[1 - view.me] >= 3 && mem.Rf + mem.Af >= 2) return (mem.Rf + f * TILT.ma) / (mem.Rf + mem.Af + TILT.ma);
+    return f;
+  }
   function observe(view, mem) {
     if (mem.pubCall) { // paguei um pedido com a minha carta já na mesa: ele estava blefando?
       if (view.handNo !== mem.pubCall.hand) { if (view.score[view.me] > mem.pubCall.score) mem.pubW++; else mem.pubL++; }
@@ -226,6 +255,7 @@
     if (mem.myRaise != null) {
       const correu = view.handNo !== mem.myRaise || view.phase === 'reveal';
       if (correu) mem.R++; else mem.A++;
+      if (mem.myAhead) { if (correu) mem.Rf++; else mem.Af++; }
       if (mem.myBluff) { if (correu) mem.bF++; else mem.bC++; mem.myBluff = false; } // blefe de mão perdida: colou?
       mem.myRaise = null;
     }
@@ -236,8 +266,27 @@
     if (!mem || !TILT.on) return decideCore(view, rng, null);
     observe(view, mem);
     const a = decideCore(view, rng, mem);
-    if (a.type === 'raise' && view.phase === 'turn') { mem.myRaise = view.handNo; mem.myBluff = !!a.blefe; }
+    if (a.type === 'raise' && view.phase === 'turn') { mem.myRaise = view.handNo; mem.myBluff = !!a.blefe; mem.myAhead = view.score[view.me] - view.score[1 - view.me] >= 3; }
     return a;
+  }
+  /* Refaz uma partida gravada e devolve o que o Mestre (no assento `seat`) observou do adversário nela. */
+  function perfilDoRegistro(rec, seat) {
+    const mem = newMem(null), opp = 1 - seat;
+    E.replay(rec, (g, p, a) => {
+      if (p !== seat) return;
+      const v = g.viewFor(p);
+      if (v.phase !== 'turn' && v.phase !== 'response') return;
+      observe(v, mem);
+      const c = certainty(v), cur = v.rounds[v.roundIdx];
+      if (v.phase === 'turn' && a.type === 'raise') {
+        const o = cur.plays[opp];
+        mem.myRaise = v.handNo; mem.myBluff = !!(c.lose && o && !o.cov); mem.myAhead = v.score[seat] - v.score[opp] >= 3;
+      } else if (v.phase === 'response' && a.type === 'accept' && !c.win && !c.lose) {
+        const m = cur.plays[seat];
+        if (m && !m.cov && (!v.hand.length || (resolveResults(v.results.concat([seat])).done && resolveResults(v.results.concat([opp])).done))) mem.pubCall = { hand: v.handNo, score: v.score[seat] };
+      }
+    });
+    return contadores(mem);
   }
   function decideCore(view, rng, mem) {
     ensureTable();
@@ -358,7 +407,7 @@
       const est = () => pe >= 0 ? pe : (pe = B.estimate(view, rng, 120).win);
       // leitura do adversário: ele paga quase tudo? então menos blefe e mais pedido com mão forte
       if (mem && view.value === 1 && (mem.R + mem.A) >= 1) {
-        const f = (mem.R + TILT.pf * TILT.w) / (mem.R + mem.A + TILT.w);
+        const f = fCorre(mem, view);
         if (f < 0.4) { if (est() < 0.45) r2 = r2 * Math.pow(f / 0.4, TILT.k2); else if (est() >= 0.6) r2 = r2 + (1 - r2) * TILT.k3 * (0.4 - f) / 0.4; }
       }
       // placar: quanto ganho a mais se pedir e ganhar, contra quanto perco a mais se pedir e perder
@@ -374,13 +423,15 @@
           }
         }
       }
+      // na frente por 3+ com mão fraca: o blefe arrisca o que já está garantido, e quem está atrás paga mais
+      if (TILT.fa < 1 && r2 > 0 && view.score[me] - view.score[opp] >= 3 && !(cert.lose && os >= 0) && est() < 0.35) r2 *= TILT.fa;
       // blefe com a mão já perdida e a carta dele à mostra: ele sabe o que tem na mesa. O blefe só se paga
       // na proporção das cartas que realmente ganhariam dele (q) e do tamanho da aposta; carta alta na mesa
       // = quase nenhum blefe. E menos ainda contra quem vem pagando os meus pedidos.
       if (TILT.bc && cert.lose && os >= 0) {
         const V = view.value, L = E.nextLevel(V);
         let alvo = alvoBlefe(view, os, V, L) * TILT.bc;
-        if (mem && (mem.R + mem.A) >= 1) { const f = (mem.R + TILT.pf * TILT.w) / (mem.R + mem.A + TILT.w); if (f < 0.5) alvo *= Math.pow(f / 0.5, TILT.bk); }
+        if (mem && (mem.R + mem.A) >= 1) { const f = fCorre(mem, view); if (f < 0.5) alvo *= Math.pow(f / 0.5, TILT.bk); }
         // tudo pesa junto: carta dele (alvo), leitura geral (acima), este blefe já colou ou foi pago nesta partida,
         // e o placar (quanto a partida piora se ele pagar, contra quanto melhora se ele correr)
         if (TILT.bl && mem && (mem.bF + mem.bC) >= 1) alvo *= Math.max(0.25, Math.min(1.3, ((mem.bF + 1) / (mem.bF + mem.bC + 2)) / 0.5));
@@ -411,11 +462,11 @@
   const PROFILE = {
     id: 'mestre', name: 'Mestre', emoji: '👑',
     desc: 'Treinado em milhões de mãos contra si mesmo. Não erra conta, paga blefe e blefa na medida.',
-    tags: { agressividade: 4, blefe: 3 }, P: null, make: rng => { const mem = newMem(); return view => decide(view, rng, mem); }
+    tags: { agressividade: 4, blefe: 3 }, P: null, make: rng => { const mem = newMem(); ULT = mem; return view => decide(view, rng, mem); }
   };
   if (B.register) B.register(PROFILE);
 
-  const api = { TILT, newMem, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
+  const api = { TILT, newMem, CONT, contadores, juntar, perfilDoRegistro, setPrior: p => { PRIOR = p || null; }, ultimaMem: () => ULT, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
     tableSize: () => { ensureTable(); return KEYS ? KEYS.length : 0; } };
   if (NODE) module.exports = api; else root.TrucoMestre = api;
 })(typeof window !== 'undefined' ? window : globalThis);

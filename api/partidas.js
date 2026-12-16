@@ -4,6 +4,19 @@
 const E = require('../engine.js');
 const { preparar, limpo } = require('./_db.js');
 const { ehAdmin } = require('./_auth.js');
+const M = require('../mestre.js');
+/* memória do Mestre: soma ao perfil do apelido (e ao perfil geral '*') o que ele observou nesta partida */
+async function lembrar(q, r, jog) {
+  const seat = (r.players || []).findIndex(p => p && p.id === 'mestre');
+  if (seat < 0 || r.kind !== 'humano' || r.abandoned) return;
+  const delta = M.perfilDoRegistro(r, seat);
+  for (const ap of (jog ? [jog.toLowerCase(), '*'] : ['*'])) {
+    const cur = await q`select dados from perfis where apelido = ${ap}`;
+    const novo = M.juntar(cur.length ? cur[0].dados : null, delta, ap === '*' ? 0.97 : 0.9);
+    await q`insert into perfis (apelido, dados) values (${ap}, ${JSON.stringify(novo)}::jsonb)
+      on conflict (apelido) do update set dados = excluded.dados, atualizado = now()`;
+  }
+}
 const valido = r => r && typeof r.id === 'string' && r.id.length <= 80 && Array.isArray(r.hands) && r.hands.length <= 80 && Array.isArray(r.names);
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
@@ -34,6 +47,7 @@ module.exports = async (req, res) => {
         const ins = await q`insert into partidas (id, ts, jogador, tipo, conferida, rec)
           values (${r.id}, ${ts}, ${jog}, 'jogo', ${ok}, ${JSON.stringify(r)}::jsonb) on conflict (id) do nothing returning id`;
         gravadas += ins.length;
+        if (ins.length && ok) { try { await lembrar(q, r, jog); } catch (e) { /* a partida já está gravada; o perfil se refaz com ml/perfis.js */ } }
       }
       return res.status(200).json({ ok: true, gravadas });
     }

@@ -41,7 +41,7 @@
         return { hands: [makeDeck().map(c => c.id).filter(id => !usados.has(id)).slice(0, 3), m.cartas], vira: m.vira };
       }
     });
-    const rng = E.rngFrom(E.sha256('mesa:' + st.id + ':mestre')), mem = M.newMem();
+    const rng = E.rngFrom(E.sha256('mesa:' + st.id + ':mestre')), mem = M.newMem(null); // sem memória de outras partidas: a mesa é refeita do zero a cada lance e precisa dar sempre o mesmo resultado
     const feed = [];
     let corte = 0, hi = 0, ai = 0, precisa = 'mao';
     g.on(ev => { const t = texto(ev, nomes, g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'mestre' : 'adversario' }, t)); });
