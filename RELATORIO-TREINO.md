@@ -205,6 +205,6 @@ média de todos os jogadores, com peso menor. Prova com memória (`MESTRE_MEMORI
 mp 30: 72,3%). O perfil é refeito no servidor a cada partida gravada; `node ml/memoria.js` refaz tudo do zero.
 Limite: a prova usa bots de estilo fixo; gente muda de estilo, então o ganho real tende a ser menor.
 
-## Modo voz (16/12/2026) — retirado
+## Apoio a deficientes visuais (16/12/2026) — em desenvolvimento
 
-Foi feito e retirado no mesmo dia a pedido do Gustavo: a plataforma tem um foco só, um Mestre que ganha de adversários variados. O código ficou no histórico do Git (commit "Modo voz").
+O jogo ditado, para quem não enxerga, está em desenvolvimento como aplicativo à parte, usando o Mestre pela API (`/api/mesa`). Uma primeira versão por voz foi escrita e está guardada no histórico do Git (commit "Modo voz").
