@@ -434,10 +434,3 @@ dialog.login .inp{max-width:none}
 @media (max-width:400px){
   .brand small{display:none}
 }
-
-/* ---------- Modo voz (acessível) ---------- */
-.voz-opcoes { display: grid; gap: 10px; margin: 6px 0 2px; }
-.voz-liga { display: flex; gap: 10px; align-items: center; font-weight: 600; cursor: pointer; }
-.voz-liga input { width: 22px; height: 22px; flex: none; }
-.voz-painel { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,.18); }
-.voz-painel .voz-carta { flex: 1 1 100%; text-align: left; font-size: 1.05rem; padding: 14px 16px; }
