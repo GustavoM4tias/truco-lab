@@ -28,7 +28,7 @@ Todas são `POST` com `content-type: application/json`. Todas levam o `id` da me
 
 | Quando | Corpo |
 |---|---|
-| Começar uma partida | `{"acao":"nova","apelido":"Fulano","comeca":"adversario"}` (`comeca`: quem é mão na 1ª mão, `adversario` ou `jogador`) |
+| Começar uma partida | `{"acao":"nova","apelido":"Ana","jogador":"Gustavo","comeca":"adversario"}` (`apelido`: nome do adversário; `jogador`: nome do jogador nos textos, opcional; `comeca`: quem é mão na 1ª mão, `adversario` ou `jogador`) |
 | Começar cada mão | `{"id":"...","acao":"mao","vira":"7c","cartas":["3p","ae","4o"]}` (as 3 do jogador) |
 | Adversário jogou uma carta | `{"id":"...","acao":"carta","carta":"2c"}` |
 | Adversário jogou coberta | `{"id":"...","acao":"carta","coberta":true}` (com `"carta"` junto, se quiser guardar qual era) |
@@ -68,16 +68,16 @@ Cada item de `novidades` tem:
 O `texto` dos lances do jogador vem como instrução para quem segura as cartas dele ("Jogue o 3♣", "Peça truco!"). Para narrar a partida, use `quem`, `tipo` e `carta` e monte a frase do seu jeito ("O jogador jogou três de paus").
 
 ## Exemplo: uma mão inteira
-Ana joga contra o jogador. A vira é o 5 de ouros, então a manilha é o 6. O jogador recebeu 3 de espadas, 6 de paus e rei de copas.
+Gustavo é o jogador e Ana é a adversária. A vira é o 5 de ouros, então a manilha é o 6. Gustavo recebeu 3 de espadas, 6 de paus e rei de copas.
 Abaixo, só os campos principais de cada resposta.
 
 **1. Começa a partida. Ana é mão.**
 ```
-Envia:  {"acao":"nova","apelido":"Ana","comeca":"adversario"}
+Envia:  {"acao":"nova","apelido":"Ana","jogador":"Gustavo","comeca":"adversario"}
 Volta:  {"id":"a1b2c3d4e5","precisa":"mao","placar":{"adversario":0,"jogador":0}}
 ```
 
-**2. Cartas dadas: informa a vira e as 3 do jogador.**
+**2. Cartas dadas: informa a vira e as 3 de Gustavo.**
 ```
 Envia:  {"id":"a1b2c3d4e5","acao":"mao","vira":"5o","cartas":["3e","6p","kc"]}
 Volta:  {"precisa":"jogada","vale":1,"opcoes":["carta","truco","desisto"]}
@@ -89,7 +89,7 @@ Envia:  {"id":"a1b2c3d4e5","acao":"carta","carta":"ae"}
 Volta:  {"precisa":"jogada","vale":1,"opcoes":["carta","coberta","truco","desisto"],
          "novidades":["Ana jogou A♠","Jogue o K♥","1ª vaza: Ana"]}
 ```
-O jogador respondeu com o rei de copas e perdeu a primeira vaza.
+Gustavo respondeu com o rei de copas e perdeu a primeira vaza.
 
 **4. Ana pede truco.**
 ```
@@ -97,7 +97,7 @@ Envia:  {"id":"a1b2c3d4e5","acao":"truco"}
 Volta:  {"precisa":"jogada","vale":3,"opcoes":["carta","coberta","desisto"],
          "novidades":["Ana pediu TRUCO","Aceite — a mão vale 3"]}
 ```
-O jogador aceitou.
+Gustavo aceitou.
 
 **5. Ana joga o dois de paus.**
 ```
@@ -106,24 +106,24 @@ Volta:  {"precisa":"jogada","vale":3,"pedido":{"de":"jogador","valor":6},
          "opcoes":["truco","aceito","corro"],
          "novidades":["Ana jogou 2♣","Peça SEIS! (vale 6)"]}
 ```
-Antes de responder à carta, o jogador pediu seis. Ana precisa decidir.
+Antes de responder à carta, Gustavo pediu seis. Ana precisa decidir.
 
 **6. Ana aceita.**
 ```
 Envia:  {"id":"a1b2c3d4e5","acao":"aceito"}
 Volta:  {"precisa":"jogada","vale":6,"opcoes":["carta","coberta","truco","desisto"],
-         "novidades":["Ana aceitou — vale 6","Jogue o 3♠","2ª vaza: Jogador","Jogue o 6♣"]}
+         "novidades":["Ana aceitou — vale 6","Jogue o 3♠","2ª vaza: Gustavo","Jogue o 6♣"]}
 ```
-O jogador ganhou a segunda vaza com o três e já abriu a terceira com o 6 de paus, que é o zap.
+Gustavo ganhou a segunda vaza com o três e já abriu a terceira com o 6 de paus, que é o zap.
 
 **7. Ana joga o valete de ouros.**
 ```
 Envia:  {"id":"a1b2c3d4e5","acao":"carta","carta":"jo"}
 Volta:  {"precisa":"mao","placar":{"adversario":0,"jogador":6},
          "proximaMao":{"numero":2,"quemEMao":"jogador"},
-         "novidades":["Ana jogou J♦","3ª vaza: Jogador","Jogador levou 6 pontos · placar Ana 0 × 6 Jogador"]}
+         "novidades":["Ana jogou J♦","3ª vaza: Gustavo","Gustavo levou 6 pontos · placar Ana 0 × 6 Gustavo"]}
 ```
-A mão acabou: 6 pontos para o jogador.
+A mão acabou: 6 pontos para Gustavo.
 
 **8. Próxima mão.** `precisa` voltou a ser `mao`: dá as cartas de novo e repete a partir do passo 2. Segue assim até a resposta vir com `"fim": true` e o `vencedor`.
 

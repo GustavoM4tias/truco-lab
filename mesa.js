@@ -6,7 +6,7 @@
  * então o mesmo estado sempre dá as mesmas respostas. Navegador: window.TrucoMesa. Node: module.exports.
  *
  * Protocolo (um objeto por chamada; `id` em todas menos na primeira):
- *   { acao:'nova', apelido:'Fulano', comeca:'adversario'|'jogador' }     quem é o mão na 1ª mão
+ *   { acao:'nova', apelido:'Fulano', comeca:'adversario'|'jogador', jogador:'Nome' }   (jogador: opcional, nome do lado da plataforma nos textos)     quem é o mão na 1ª mão
  *   { acao:'mao', vira:'7c', cartas:['3p','ae','4o'] }                  cartas do Mestre nesta mão
  *   { acao:'carta', carta:'2c' }  ou  { acao:'carta', coberta:true }    lance do adversário
  *   { acao:'truco' } { acao:'aceito' } { acao:'corro' } { acao:'desisto' } { acao:'vou' }
@@ -44,7 +44,7 @@
     const rng = E.rngFrom(E.sha256('mesa:' + st.id + ':mestre')), mem = M.newMem(null); // sem memória de outras partidas: a mesa é refeita do zero a cada lance e precisa dar sempre o mesmo resultado
     const feed = [];
     let corte = 0, hi = 0, ai = 0, precisa = 'mao';
-    g.on(ev => { const t = texto(ev, [nomes[0], 'Jogador'], g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'jogador' : 'adversario' }, t)); });
+    g.on(ev => { const t = texto(ev, [nomes[0], st.jogador || 'Jogador'], g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'jogador' : 'adversario' }, t)); });
     const fecharMao = () => { // troca as cartas de enfeite do adversário pelo que realmente se viu
       const rec = g.h.rec, m = maos[hi];
       const vistas = rec.events.filter(e => e.t === 'play' && e.p === 0 && e.c).map(e => e.c);
@@ -126,7 +126,7 @@
       case 'fold': return eu ? { tipo: 'ordem', texto: g.h.phase === 'onze' ? 'Não jogue esta mão (corra)' : 'Desista da mão' } : { tipo: 'info', texto: `${adv} desistiu da mão` };
       case 'go': return eu ? { tipo: 'ordem', texto: 'Jogue a mão de onze — vale 3' } : { tipo: 'info', texto: `${adv} decidiu jogar a mão de onze — vale 3` };
       case 'round': return { tipo: 'vaza', texto: ev.w === 't' ? `${ORD[ev.r]} vaza: empate` : `${ORD[ev.r]} vaza: ${nomes[ev.w]}` };
-      case 'hand': return { tipo: 'mao', texto: ev.w == null ? 'Mão empatada: ninguém marca' : `${nomes[ev.w]} levou ${ev.points} ${ev.points === 1 ? 'ponto' : 'pontos'} · placar ${adv} ${ev.score[0]} × ${ev.score[1]} Jogador` };
+      case 'hand': return { tipo: 'mao', texto: ev.w == null ? 'Mão empatada: ninguém marca' : `${nomes[ev.w]} levou ${ev.points} ${ev.points === 1 ? 'ponto' : 'pontos'} · placar ${adv} ${ev.score[0]} × ${ev.score[1]} ${nomes[1]}` };
       case 'match': return { tipo: 'fim', texto: `Fim de jogo — ${nomes[ev.w]} venceu` };
     }
     return null;
@@ -175,7 +175,7 @@
     const acao = String(b.acao || '').toLowerCase();
     if (acao === 'nova') {
       const c = String(b.comeca || 'adversario').toLowerCase();
-      st = { v: 1, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      st = { v: 1, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
       return Object.assign({ estado: st }, foto(st));
     }
     if (!st) throw new Error('mesa não encontrada');
