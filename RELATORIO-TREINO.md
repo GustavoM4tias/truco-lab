@@ -209,3 +209,10 @@ Limite: a prova usa bots de estilo fixo; gente muda de estilo, então o ganho re
 - **Leitura e narração** é uma opção de ligar ou não, na tela inicial do Jogar (fica guardada no aparelho). Ligada: o site narra vira, manilha, cartas, lances e placar; teclas 1 2 3 jogam a carta (1 = a mais forte), T truco, A aceita, C corre, B coberta, R repete, P placar, H ajuda. Dá para usar a voz do site ou o leitor de tela da pessoa.
 - Conferido no navegador: liga, narra a mão, joga carta e pede truco pelo teclado, sem erro. Ainda não testado com áudio de verdade nem com TalkBack, VoiceOver ou NVDA.
 - A API (`/api/mesa`) continua igual; documentação em `plataforma/API.md`.
+
+## Memória entre partidas vira opção (16/12/2026)
+- Dúvida do Gustavo: com a memória ligada, o resultado contra ele mede "o Mestre que já o conhece", não o Mestre contra um adversário novo, que é o objetivo do estudo.
+- Na tela inicial do Jogar há a caixa "O Mestre lembra das minhas partidas anteriores". **Desligada por padrão.** A leitura durante a própria partida continua sempre ligada.
+- Cada partida grava o campo `memoria`: `desligada`, `apelido` (usou o perfil do apelido), `geral` (perfil médio, jogador novo) ou `nenhuma` (ligada, mas sem perfil disponível). Partidas anteriores a esta data não têm o campo; de 15/12 à noite até aqui a memória estava ligada.
+- Comparação a fazer: ~20 partidas de cada jeito no mesmo apelido.
+- API da mesa: o lado da plataforma passou a se chamar `jogador` nos dados (antes `mestre`); segue sem memória entre partidas.
