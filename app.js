@@ -1,7 +1,7 @@
 /* Truco Lab — interface (regras v2). Depende de engine.js, bots.js e analise.js. */
 (function () {
   'use strict';
-  const E = window.TrucoEngine, B = window.TrucoBots, A = window.TrucoAnalise;
+  const E = window.TrucoEngine, B = window.TrucoBots, A = window.TrucoAnalise, Voz = window.TrucoVoz;
   const { Game, RANKS, SUITS, LEVEL_NAME, cardFromId, manilhaRank } = E;
   const plural = (n, a, b) => n === 1 ? a : b;
   const $ = s => document.querySelector(s);
@@ -123,6 +123,7 @@
       this.revealed = null; this.lastHand = null; this.saved = false; this.savedTo = null; this.dead = false;
       this.cover = false; this.foldArm = false; this.autoNote = false;
       this.timer = null; this.clockT = null; this.dkey = -1; this.deadline = 0;
+      if (!this.god) Voz.entrar(this);
       this.game.on(ev => this.onEvent(ev));
       this.game.start();
       this.loop();
@@ -130,6 +131,7 @@
 
     onEvent(ev) {
       this.log.push(fmtEv(ev, this.game.names, this.god ? null : 1));
+      if (!this.god) Voz.evento(ev, this);
       if (ev.t === 'deal') { this.seen = new Set(); this.revealed = null; this.bubble = null; this.lastHand = null; }
       else if (ev.t === 'raise') this.bubble = { p: ev.p, text: LEVEL_NAME[ev.level] + '!' };
       else if (ev.t === 'accept') this.bubble = { p: ev.p, text: 'Aceito!', neg: true };
@@ -146,6 +148,7 @@
       clearTimeout(this.timer); clearTimeout(this.clockT);
       this.render();
       const g = this.game;
+      if (!this.god) Voz.vez(this);
       if (g.over) { this.finish(false); return; }
       if (this.paused) return;
       if (g.h.phase === 'handover') {
@@ -202,7 +205,7 @@
       Data.save(rec).then(w => { this.savedTo = w; if (!this.dead && g.over) this.render(); });
     }
     exit() { if (!this.game.over) this.finish(true); this.cfg.onExit(); }
-    destroy() { this.dead = true; clearTimeout(this.timer); clearTimeout(this.clockT); }
+    destroy() { this.dead = true; clearTimeout(this.timer); clearTimeout(this.clockT); Voz.sair(this); }
 
     /* --- desenho --- */
     seat(p, pos) {
@@ -319,7 +322,7 @@
         const what = this.paused ? 'Pausado' : hh.phase === 'onze' ? `${names[who]} tem 11 e decide se joga a mão de onze` : `${names[who]} está pensando`;
         status.append(h('span', { class: 'dots' }, what));
       }
-      return h('div', {}, status, actions);
+      return h('div', {}, status, actions, this.god ? null : Voz.painel(this, h));
     }
     seedBox() {
       const g = this.game;
@@ -422,6 +425,7 @@
         h('label', { class: 'f' }, 'Quem é mão na primeira', pick([['sorteio', 'Sorteio'], ['voce', 'Você'], ['bot', 'Bot']], playCfg.first, v => { playCfg.first = v; })),
         h('label', { class: 'f' }, 'Velocidade do bot', speedSel(playCfg.speed, v => { playCfg.speed = v; })),
         h('label', { class: 'f' }, 'Relógio por jogada', pick([[0, 'Sem relógio'], [30, '30 segundos'], [15, '15 segundos']], playCfg.clock, v => { playCfg.clock = +v; })),
+        Voz.opcoesEl(h, renderPlay),
         h('button', { class: 'btn gold big', onclick: startPlay }, 'Começar partida')),
       storageNote()));
   }
