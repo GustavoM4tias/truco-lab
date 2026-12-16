@@ -6,7 +6,7 @@ Serve para um programa ou pessoa de fora jogar truco paulista 1x1 com o jogador 
 - **Jogador** é o lado da plataforma, o que a API controla.
 - **Adversário** é quem está do outro lado da mesa.
 
-Nos dados que vão e voltam, o jogador aparece com o nome `mestre` e o adversário como `adversario`. Esses nomes são fixos.
+Nos dados que vão e voltam, os nomes são os mesmos: `jogador` e `adversario`.
 
 - **Endereço:** `https://truco-lab.vercel.app/api/mesa`
 - **Formato:** HTTP com JSON. Não precisa de senha nem de chave.
@@ -28,7 +28,7 @@ Todas são `POST` com `content-type: application/json`. Todas levam o `id` da me
 
 | Quando | Corpo |
 |---|---|
-| Começar uma partida | `{"acao":"nova","apelido":"Fulano","comeca":"adversario"}` (`comeca`: quem é mão na 1ª mão, `adversario` ou `mestre`) |
+| Começar uma partida | `{"acao":"nova","apelido":"Fulano","comeca":"adversario"}` (`comeca`: quem é mão na 1ª mão, `adversario` ou `jogador`) |
 | Começar cada mão | `{"id":"...","acao":"mao","vira":"7c","cartas":["3p","ae","4o"]}` (as 3 do jogador) |
 | Adversário jogou uma carta | `{"id":"...","acao":"carta","carta":"2c"}` |
 | Adversário jogou coberta | `{"id":"...","acao":"carta","coberta":true}` (com `"carta"` junto, se quiser guardar qual era) |
@@ -51,22 +51,23 @@ Sempre o mesmo objeto, com o estado da partida. Os campos que importam:
 | `precisa` | O que a API espera agora: `mao` (mande a vira e as cartas da próxima mão), `jogada` (é a vez do adversário) ou `fim`. |
 | `novidades` | O que aconteceu desde a última chamada, em ordem. É o que o programa deve falar. |
 | `opcoes` | O que o adversário pode fazer agora: `carta`, `coberta`, `truco`, `aceito`, `corro`, `desisto`, `vou`. |
-| `placar` | `{"adversario": 0, "mestre": 0}` (`mestre` é o jogador) |
+| `placar` | `{"adversario": 0, "jogador": 0}` |
 | `vale` | Quanto a mão vale neste momento. |
-| `pedido` | Pedido esperando resposta, se houver: `{"de":"mestre","valor":3}`. |
+| `pedido` | Pedido esperando resposta, se houver: `{"de":"jogador","valor":3}`. |
 | `proximoPedido` | Para quanto o adversário pode subir (3, 6, 9 ou 12), ou `null`. |
 | `vira`, `manilha` | Vira da mão e o valor que virou manilha. |
 | `vazas` | Cartas jogadas em cada vaza e quem ganhou. |
+| `cartasDoJogador` | Cartas que o jogador ainda tem na mão. |
 | `proximaMao` | Aparece entre as mãos: número da próxima e quem é mão. |
-| `fim`, `vencedor` | `true` e `mestre` ou `adversario` quando a partida acaba. |
+| `fim`, `vencedor` | `true` e `jogador` ou `adversario` quando a partida acaba. |
 
 Cada item de `novidades` tem:
-- `quem`: `mestre`, `adversario` ou `null` (resultado de vaza, de mão ou da partida);
+- `quem`: `jogador`, `adversario` ou `null` (resultado de vaza, de mão ou da partida);
 - `tipo`: `ordem` (lance do jogador), `info` (lance do adversário), `vaza`, `mao`, `fim`;
 - `texto`: frase pronta em português;
 - `carta` e `coberta`: só quando o jogador joga uma carta.
 
-O `texto` dos lances do jogador vem como instrução para quem segura as cartas dele ("Jogue o 3♣", "Peça truco!"). Para narrar a partida, use `quem`, `tipo` e `carta` e monte a frase do seu jeito ("O jogador jogou três de paus"). Nos textos prontos, o jogador aparece com o nome "Mestre".
+O `texto` dos lances do jogador vem como instrução para quem segura as cartas dele ("Jogue o 3♣", "Peça truco!"). Para narrar a partida, use `quem`, `tipo` e `carta` e monte a frase do seu jeito ("O jogador jogou três de paus").
 
 ## Exemplo
 Começa a partida:
@@ -75,7 +76,7 @@ POST /api/mesa
 {"acao":"nova","apelido":"Exemplo","comeca":"adversario"}
 ```
 ```
-{"id":"3243d3ae03","placar":{"adversario":0,"mestre":0},"precisa":"mao","fim":false,
+{"id":"3243d3ae03","placar":{"adversario":0,"jogador":0},"precisa":"mao","fim":false,
  "proximaMao":{"numero":1,"quemEMao":"adversario"}}
 ```
 Dá as cartas da mão:
@@ -93,9 +94,9 @@ O adversário joga o dois de copas:
 {"precisa":"jogada","opcoes":["carta","coberta","truco","desisto"],
  "novidades":[
   {"quem":"adversario","tipo":"info","texto":"Exemplo jogou 2♥"},
-  {"quem":"mestre","tipo":"ordem","carta":"3♣","coberta":false,"texto":"Jogue o 3♣"},
-  {"quem":null,"tipo":"vaza","texto":"1ª vaza: Mestre"},
-  {"quem":"mestre","tipo":"ordem","carta":"A♠","coberta":false,"texto":"Jogue o A♠"}]}
+  {"quem":"jogador","tipo":"ordem","carta":"3♣","coberta":false,"texto":"Jogue o 3♣"},
+  {"quem":null,"tipo":"vaza","texto":"1ª vaza: Jogador"},
+  {"quem":"jogador","tipo":"ordem","carta":"A♠","coberta":false,"texto":"Jogue o A♠"}]}
 ```
 (As respostas acima estão encurtadas; a de verdade traz todos os campos da tabela.)
 

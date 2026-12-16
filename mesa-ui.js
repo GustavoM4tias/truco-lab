@@ -63,12 +63,12 @@
       return h('button', { class: 'dk' + (s === 0 || s === 2 ? ' red' : '') + (mk.has(id) ? ' on' : ''), disabled: bl.has(id) && !mk.has(id), onclick: () => ontap(id) }, h('b', {}, r), h('i', {}, SUITS[s]));
     }))));
   }
-  const quem = x => x === 'mestre' ? 'Mestre' : (foto && foto.apelido) || 'Adversário';
+  const quem = x => x === 'jogador' ? 'Mestre' : (foto && foto.apelido) || 'Adversário';
 
   function topo() {
     const f = foto;
     return h('div', { class: 'mesa-top' },
-      h('div', { class: 'mesa-score' }, h('span', {}, quem('adversario')), h('b', {}, f.placar.adversario + ' × ' + f.placar.mestre), h('span', {}, '👑 Mestre')),
+      h('div', { class: 'mesa-score' }, h('span', {}, quem('adversario')), h('b', {}, f.placar.adversario + ' × ' + f.placar.jogador), h('span', {}, '👑 Mestre')),
       h('div', { class: 'mesa-meta' },
         f.vira ? h('span', {}, 'Mão ' + f.mao, f.tipo === 'onze' ? ' · mão de onze' : f.tipo === 'ferro' ? ' · 11 × 11' : '', ' · vale ' + f.vale) : null,
         h('span', { class: 'mesa-id', title: 'Código desta mesa (para acompanhar pela API)' }, 'mesa ' + f.id)));
@@ -86,10 +86,10 @@
       h('div', { class: 'mb-col' }, h('small', {}, 'Vira · manilha ' + f.manilha), mini(f.vira, 'big')),
       h('div', { class: 'mb-col grow' }, h('small', {}, 'Vazas (em cima: Mestre · embaixo: ' + quem('adversario') + ')'),
         h('div', { class: 'mb-vazas' }, f.vazas.map((v, i) => h('div', { class: 'mb-vaza' + (v.ganhou ? ' done' : '') },
-          v.mestre ? (v.mestre.carta ? mini(v.mestre.carta) : vazio('cob.')) : vazio(),
+          v.jogador ? (v.jogador.carta ? mini(v.jogador.carta) : vazio('cob.')) : vazio(),
           v.adversario ? (v.adversario.carta ? mini(v.adversario.carta) : vazio('cob.')) : vazio(),
           h('em', {}, v.ganhou ? (v.ganhou === 'empate' ? 'empate' : quem(v.ganhou)) : (i + 1) + 'ª'))))),
-      h('div', { class: 'mb-col' }, h('small', {}, 'Na mão do Mestre'), h('div', { class: 'mb-hand' }, f.cartasDoMestre.length ? f.cartasDoMestre.map(c => mini(c)) : vazio('—'))));
+      h('div', { class: 'mb-col' }, h('small', {}, 'Na mão do Mestre'), h('div', { class: 'mb-hand' }, f.cartasDoJogador.length ? f.cartasDoJogador.map(c => mini(c)) : vazio('—'))));
   }
 
   /* ---------- etapas ---------- */
@@ -99,7 +99,7 @@
       h('div', { class: 'row' },
         h('label', { class: 'f' }, 'Apelido do adversário', h('input', { class: 'inp', maxlength: 24, value: cfg.apelido, placeholder: 'ex.: Gustavo', oninput: e => { cfg.apelido = e.target.value; ls.set(K_AP, cfg.apelido.trim()); } })),
         h('label', { class: 'f' }, 'Quem é mão na primeira', h('select', { onchange: e => { cfg.comeca = e.target.value; } },
-          h('option', { value: 'adversario' }, 'O adversário'), h('option', { value: 'mestre' }, 'O Mestre'))),
+          h('option', { value: 'adversario' }, 'O adversário'), h('option', { value: 'jogador' }, 'O Mestre'))),
         h('button', { class: 'btn gold big', onclick: () => enviar({ acao: 'nova', apelido: cfg.apelido, comeca: cfg.comeca, id: undefined }) }, 'Começar partida')),
       h('p', { class: 'note' }, net() ? 'Cada lance é gravado no banco. A mesma partida pode ser acompanhada ou jogada pela API (/api/mesa) com o código da mesa.' : 'Sem servidor: a partida fica guardada só neste navegador.'));
   }
@@ -153,7 +153,7 @@
 
   function desenhar() {
     if (!root) return;
-    if (!foto) { root.replaceChildren(etapaInicio(), erro ? h('p', { class: 'note err' }, erro) : null); return; }
+    if (!foto) { root.replaceChildren(etapaInicio(), erro ? h('p', { class: 'note err' }, erro) : ''); return; }
     const f = foto, corpo = [topo(), falas(), tabuleiro()];
     if (erro) corpo.push(h('p', { class: 'note err' }, erro));
     if (f.fim) corpo.push(h('div', { class: 'mesa-step' }, h('h3', {}, 'Fim de jogo — ' + quem(f.vencedor) + ' venceu'), etapaRevelar()));

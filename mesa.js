@@ -6,12 +6,13 @@
  * então o mesmo estado sempre dá as mesmas respostas. Navegador: window.TrucoMesa. Node: module.exports.
  *
  * Protocolo (um objeto por chamada; `id` em todas menos na primeira):
- *   { acao:'nova', apelido:'Fulano', comeca:'adversario'|'mestre' }     quem é o mão na 1ª mão
+ *   { acao:'nova', apelido:'Fulano', comeca:'adversario'|'jogador' }     quem é o mão na 1ª mão
  *   { acao:'mao', vira:'7c', cartas:['3p','ae','4o'] }                  cartas do Mestre nesta mão
  *   { acao:'carta', carta:'2c' }  ou  { acao:'carta', coberta:true }    lance do adversário
  *   { acao:'truco' } { acao:'aceito' } { acao:'corro' } { acao:'desisto' } { acao:'vou' }
  *   { acao:'revelar', cartas:['4p','5o'] }      (opcional) cartas que o adversário não mostrou na última mão
  *   { acao:'desfazer' }
+ * Nas respostas, o lado da plataforma (o Mestre) aparece como `jogador` e quem está do outro lado como `adversario`.
  * Cartas: valor (4 5 6 7 Q J K A 2 3) + naipe (o=ouros e=espadas c=copas p=paus, ou o símbolo). */
 (function (root) {
   'use strict';
@@ -44,7 +45,7 @@
     const rng = E.rngFrom(E.sha256('mesa:' + st.id + ':mestre')), mem = M.newMem(null); // sem memória de outras partidas: a mesa é refeita do zero a cada lance e precisa dar sempre o mesmo resultado
     const feed = [];
     let corte = 0, hi = 0, ai = 0, precisa = 'mao';
-    g.on(ev => { const t = texto(ev, nomes, g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'mestre' : 'adversario' }, t)); });
+    g.on(ev => { const t = texto(ev, [nomes[0], 'Jogador'], g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'jogador' : 'adversario' }, t)); });
     const fecharMao = () => { // troca as cartas de enfeite do adversário pelo que realmente se viu
       const rec = g.h.rec, m = maos[hi];
       const vistas = rec.events.filter(e => e.t === 'play' && e.p === 0 && e.c).map(e => e.c);
@@ -87,7 +88,7 @@
       if (a.c) {
         const usadas = new Set([m.vira].concat(m.cartas));
         h.rec.events.forEach(e => { if (e.t === 'play' && e.p === 0 && e.c) usadas.add(e.c); });
-        if (usadas.has(a.c)) throw new Error('a carta ' + a.c + ' já apareceu nesta mão (vira, mão do Mestre ou já jogada)');
+        if (usadas.has(a.c)) throw new Error('a carta ' + a.c + ' já apareceu nesta mão (vira, mão do jogador ou já jogada)');
         const j = h.hands[0].findIndex(c => c.id === a.c);
         if (j >= 0) idx = j; else h.hands[0][0] = cardFromId(a.c);
       } else if (!a.cov) throw new Error('faltou dizer qual carta');
@@ -126,7 +127,7 @@
       case 'fold': return eu ? { tipo: 'ordem', texto: g.h.phase === 'onze' ? 'Não jogue esta mão (corra)' : 'Desista da mão' } : { tipo: 'info', texto: `${adv} desistiu da mão` };
       case 'go': return eu ? { tipo: 'ordem', texto: 'Jogue a mão de onze — vale 3' } : { tipo: 'info', texto: `${adv} decidiu jogar a mão de onze — vale 3` };
       case 'round': return { tipo: 'vaza', texto: ev.w === 't' ? `${ORD[ev.r]} vaza: empate` : `${ORD[ev.r]} vaza: ${nomes[ev.w]}` };
-      case 'hand': return { tipo: 'mao', texto: ev.w == null ? 'Mão empatada: ninguém marca' : `${nomes[ev.w]} levou ${ev.points} ${ev.points === 1 ? 'ponto' : 'pontos'} · placar ${adv} ${ev.score[0]} × ${ev.score[1]} Mestre` };
+      case 'hand': return { tipo: 'mao', texto: ev.w == null ? 'Mão empatada: ninguém marca' : `${nomes[ev.w]} levou ${ev.points} ${ev.points === 1 ? 'ponto' : 'pontos'} · placar ${adv} ${ev.score[0]} × ${ev.score[1]} Jogador` };
       case 'match': return { tipo: 'fim', texto: `Fim de jogo — ${nomes[ev.w]} venceu` };
     }
     return null;
@@ -136,24 +137,24 @@
   function foto(st) {
     const r = montar(st), g = r.g, h = g.h;
     const s = {
-      id: st.id, apelido: st.apelido || null, placar: { adversario: g.score[0], mestre: g.score[1] },
+      id: st.id, apelido: st.apelido || null, placar: { adversario: g.score[0], jogador: g.score[1] },
       precisa: r.precisa, mao: st.maos.length, novidades: r.feed.slice(r.corte), historico: r.feed,
-      fim: g.over, vencedor: g.over ? (g.matchWinner === 1 ? 'mestre' : 'adversario') : null
+      fim: g.over, vencedor: g.over ? (g.matchWinner === 1 ? 'jogador' : 'adversario') : null
     };
     if (h) {
       const viva = r.precisa === 'jogada';
       Object.assign(s, {
-        vira: h.vira.id, manilha: RANKS[h.mr], tipo: h.kind, vale: h.value, quemEMao: h.mao === 1 ? 'mestre' : 'adversario',
-        pedido: h.pending ? { de: h.pending.by === 1 ? 'mestre' : 'adversario', valor: h.pending.level } : null,
-        cartasDoMestre: viva ? h.hands[1].map(c => c.id) : [],
-        vazas: h.rounds.map(rd => ({ adversario: jog(rd.plays[0]), mestre: jog(rd.plays[1]), ganhou: rd.winner == null ? null : rd.winner === 't' ? 'empate' : rd.winner === 1 ? 'mestre' : 'adversario' })),
+        vira: h.vira.id, manilha: RANKS[h.mr], tipo: h.kind, vale: h.value, quemEMao: h.mao === 1 ? 'jogador' : 'adversario',
+        pedido: h.pending ? { de: h.pending.by === 1 ? 'jogador' : 'adversario', valor: h.pending.level } : null,
+        cartasDoJogador: viva ? h.hands[1].map(c => c.id) : [],
+        vazas: h.rounds.map(rd => ({ adversario: jog(rd.plays[0]), jogador: jog(rd.plays[1]), ganhou: rd.winner == null ? null : rd.winner === 't' ? 'empate' : rd.winner === 1 ? 'jogador' : 'adversario' })),
         opcoes: viva ? opcoes(g) : [], proximoPedido: viva && g.legal(0).some(x => x.type === 'raise') ? g.legal(0).find(x => x.type === 'raise').level : null,
         usadas: viva ? usadasNaMao(h, st.maos[st.maos.length - 1]) : []
       });
     }
     if (r.precisa === 'mao' && !g.over) {
       const mao = g.handNo === 0 ? (st.comeca ? 1 : 0) : g.dealer; // o mão alterna a cada mão
-      s.proximaMao = { numero: st.maos.length + 1, quemEMao: mao === 1 ? 'mestre' : 'adversario' };
+      s.proximaMao = { numero: st.maos.length + 1, quemEMao: mao === 1 ? 'jogador' : 'adversario' };
     }
     return { foto: s, registro: g.over ? registro(st, g) : null };
   }
@@ -175,7 +176,7 @@
     const acao = String(b.acao || '').toLowerCase();
     if (acao === 'nova') {
       const c = String(b.comeca || 'adversario').toLowerCase();
-      st = { v: 1, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, comeca: c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      st = { v: 1, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
       return Object.assign({ estado: st }, foto(st));
     }
     if (!st) throw new Error('mesa não encontrada');
@@ -191,7 +192,7 @@
       if (antes.fim) throw new Error('a partida já acabou');
       if (antes.precisa !== 'mao') throw new Error('a mão atual ainda não terminou');
       const vira = carta(b.vira), cartas = (b.cartas || []).map(carta);
-      if (cartas.length !== 3 || new Set(cartas.concat([vira])).size !== 4) throw new Error('informe a vira e 3 cartas diferentes para o Mestre');
+      if (cartas.length !== 3 || new Set(cartas.concat([vira])).size !== 4) throw new Error('informe a vira e 3 cartas diferentes para o jogador');
       novo.maos.push({ vira, cartas, acts: [] });
     } else if (acao === 'revelar') {
       if (!ultima || antes.precisa === 'jogada') throw new Error('só dá para revelar as cartas depois que a mão termina');
@@ -199,7 +200,7 @@
       if (!cs.length || cs.length > 3 || cs.some(c => proib.has(c))) throw new Error('cartas reveladas inválidas');
       ultima.reveladas = cs;
     } else {
-      if (antes.precisa !== 'jogada') throw new Error(antes.fim ? 'a partida já acabou' : 'antes informe a vira e as cartas do Mestre (acao "mao")');
+      if (antes.precisa !== 'jogada') throw new Error(antes.fim ? 'a partida já acabou' : 'antes informe a vira e as cartas do jogador (acao "mao")');
       if (acao === 'carta' || acao === 'coberta') {
         const cov = acao === 'coberta' || !!b.coberta;
         ultima.acts.push({ t: 'carta', c: b.carta ? carta(b.carta) : null, cov });
