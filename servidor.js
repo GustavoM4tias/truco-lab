@@ -61,6 +61,19 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, limite ? all.slice(-limite) : all);
     }
 
+    if (url.pathname === '/api/perfil') { // memória do Mestre: refeita na hora a partir das partidas gravadas em disco
+      const M = require('./plataforma/mestre.js'), ap = (url.searchParams.get('apelido') || '').toLowerCase();
+      let meu = null, todos = null;
+      for (const r of readJsonl(ARQ)) {
+        const seat = (r.players || []).findIndex(p => p && p.id === 'mestre');
+        if (seat < 0 || r.kind !== 'humano' || r.abandoned) continue;
+        let d; try { d = M.perfilDoRegistro(r, seat); } catch (e) { continue; }
+        todos = M.juntar(todos, d, 0.97);
+        if (ap && (r.jogador || '').toLowerCase() === ap) meu = M.juntar(meu, d, 0.9);
+      }
+      return send(res, 200, meu ? { de: 'apelido', perfil: meu } : todos ? { de: 'todos', perfil: todos } : { de: null, perfil: null });
+    }
+
     if (url.pathname === '/api/partidas' && req.method === 'POST') {
       const b = await body(req);
       const list = (Array.isArray(b) ? b : [b]).filter(validRecord).filter(r => !ids.has(r.id));

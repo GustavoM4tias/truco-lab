@@ -53,7 +53,7 @@ if (isMainThread) {
     give();
   }
 } else {
-  const { pairs, hero, seed } = workerData;
+  const { pairs, hero, seed } = workerData, MEMO = !!process.env.MESTRE_MEMORIA && hero === 'mestre';
   function play(spec, s, heroSeat) {
     const rh = E.rngFrom(E.sha256(s + ':hero')), ro = E.rngFrom(E.sha256(s + ':opp'));
     const hb = B.createBot(hero, rh), ob = makeBot(spec, ro);
@@ -78,9 +78,12 @@ if (isMainThread) {
   parentPort.on('message', job => {
     if (!job) return process.exit(0);
     const r = { name: job.spec.name, n: 0, wins: 0, pts: 0, hands: 0, erros: 0 }, recs = [];
+    let perfil = null; // MESTRE_MEMORIA=1: o herói leva de uma partida para a outra o que observou deste adversário
     for (let k = 0; k < pairs; k++) {
       for (const seat of [0, 1]) {
+        if (MEMO) M.setPrior(perfil);
         const { g, erros } = play(job.spec, `${seed}:${job.i}:${k}`, seat);
+        if (MEMO && M.ultimaMem()) perfil = M.juntar(perfil, M.contadores(M.ultimaMem()), 0.9);
         r.n++; r.erros += erros; r.hands += g.record.hands.length;
         if (g.matchWinner === seat) r.wins++;
         r.pts += g.score[seat] - g.score[1 - seat];

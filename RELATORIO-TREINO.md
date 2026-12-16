@@ -185,3 +185,22 @@ Mesma prova (96 mil partidas, semente versoes-1) para as seis versões que foram
 Duelo direto da atual contra cada antiga: 50,2% a 50,7% (empate). O ganho é em aproveitar adversários imperfeitos,
 não em força "espelhada". Detalhe em `dados/versoes/comparativo.json`.
 Treino 7 (20 min, 342 mi de mãos): duelo 49,9%, prova 71,1% contra 71,7% da atual. Tabela do treino 3 mantida.
+
+## Estudo 16/12/2026 — sorte, pedidos e memória entre partidas (após 11 partidas novas: Mestre 7 × 4)
+
+**Medição de sorte (`node ml/sorte.js`).** Para cada mão, quem levaria com as cartas abertas e os dois jogando perfeito.
+Compara "% de mãos boas" com "% dos pontos feitos"; a diferença é o que veio de decisão.
+Gustavo, 28 partidas: mãos boas 49%, pontos 50%. Ou seja, contra ele o Mestre está em empate técnico.
+Blocos de 6 partidas: +1, +4, 0, −6, +7 (o bloco 0×6 teve só 43% de mãos boas; o 4×0 teve 56%).
+
+**Pedidos do Mestre (`node ml/pedidos.js`).** Nas 11 partidas da versão atual: pedir com mão fraca rendeu +0,36 ponto
+por pedido (ele correu de 63%); no histórico todo era −0,18. Exceção: mão fraca com o Mestre 3+ pontos na frente
+(12 casos no total, ele correu de 25%, −1,2 por pedido). Regra testada para cortar esses blefes (`fa`): 72,3% → 72,1%
+na prova, dentro do ruído. Ficou desligada (`fa: 1`); a leitura por jogador (`ma`) cobre o caso quando há dados.
+
+**Memória entre partidas (`mp`, `ma`).** O que o Mestre observou de cada apelido (10 contadores: quanto corre e paga,
+quanto pede, blefes pegos; nunca cartas não mostradas) fica na tabela `perfis` do banco e entra como ponto de partida
+da partida seguinte, com peso limitado a 16 observações e esquecimento de 10% por partida. Apelido novo começa da
+média de todos os jogadores, com peso menor. Prova com memória (`MESTRE_MEMORIA=1`): 71,7% → 72,2% (mp 8: 72,1%;
+mp 30: 72,3%). O perfil é refeito no servidor a cada partida gravada; `node ml/memoria.js` refaz tudo do zero.
+Limite: a prova usa bots de estilo fixo; gente muda de estilo, então o ganho real tende a ser menor.
