@@ -108,5 +108,4 @@ A resposta vem com `{"erro":"..."}` e nada é gravado. Os comuns:
 
 ## Bom saber
 - A partida fica gravada no site com o apelido informado e entra no estudo da plataforma.
-- Nesta API o jogador não usa a memória de partidas anteriores do adversário; no site, usa.
-- Jogando direto no site com a opção "Leitura e narração" ligada, nada disso é necessário: o jogador da plataforma roda no próprio navegador e responde na hora.
+- O jogador lê o comportamento do adversário só durante a própria partida; não traz nada de partidas anteriores.

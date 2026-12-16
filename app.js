@@ -27,6 +27,8 @@
   const SPEEDS = { lento: 1400, normal: 800, rapido: 280 };
   const HOSTED = location.protocol === 'https:';
   const K_APELIDO = 'trucolab.apelido', K_PASSE = 'trucolab.passe';
+  const K_MEM = 'trucolab.memoria';
+  const memLigada = () => Store.get(K_MEM) === 1; // desligada por padrão
   const apelido = () => String(Store.get(K_APELIDO, '') || '').trim().slice(0, 24);
   const noBanco = () => Net.ok && Net.info && Net.info.hospedado;   // versão hospedada, gravando no banco
   const noDisco = () => Net.ok && !noBanco();                       // servidor local, gravando em dados/
@@ -201,6 +203,7 @@
       rec.ts = Date.now();
       rec.kind = this.god ? 'assistida' : 'humano';
       rec.clock = this.clock;
+      if (this.cfg.memoria) rec.memoria = this.cfg.memoria; // como estava a memória do Mestre nesta partida
       if (abandoned) rec.abandoned = true;
       Data.save(rec).then(w => { this.savedTo = w; if (!this.dead && g.over) this.render(); });
     }
@@ -426,33 +429,38 @@
         h('label', { class: 'f' }, 'Velocidade do bot', speedSel(playCfg.speed, v => { playCfg.speed = v; })),
         h('label', { class: 'f' }, 'Relógio por jogada', pick([[0, 'Sem relógio'], [30, '30 segundos'], [15, '15 segundos']], playCfg.clock, v => { playCfg.clock = +v; })),
         Voz.opcoesEl(h, renderPlay),
+        h('label', { class: 'voz-liga', for: 'mem-on' }, h('input', { type: 'checkbox', id: 'mem-on', checked: memLigada(), onchange: e => Store.set(K_MEM, e.target.checked ? 1 : 0) }), ' O Mestre lembra das minhas partidas anteriores (desligado: ele só lê o seu jogo durante a partida)'),
         h('button', { class: 'btn gold big', onclick: startPlay }, 'Começar partida')),
       storageNote()));
   }
   /* memória do Mestre: antes da partida, busca o que ele já observou deste apelido em partidas anteriores */
+  /* devolve como ficou: null (não é o Mestre), 'desligada', 'nenhuma' (sem perfil), 'apelido' ou 'geral' */
   async function carregarPerfil(botId) {
     const M = window.TrucoMestre;
-    if (!M || !M.setPrior) return;
+    if (!M || !M.setPrior) return null;
     M.setPrior(null);
-    if (botId !== 'mestre' || !Net.ok) return;
+    if (botId !== 'mestre') return null;
+    if (!memLigada()) return 'desligada';
+    if (!Net.ok) return 'nenhuma';
     try {
       const r = await Promise.race([Net.get('/api/perfil?apelido=' + encodeURIComponent(apelido())), new Promise((_, no) => setTimeout(() => no(new Error('demorou')), 2500))]);
-      if (!r || !r.perfil) return;
+      if (!r || !r.perfil) return 'nenhuma';
       const p = Object.assign({}, r.perfil);
       if (r.de !== 'apelido') { const t = (+p.R || 0) + (+p.A || 0), k = t > 6 ? 6 / t : 1; for (const c of M.CONT) p[c] = (+p[c] || 0) * k; } // jogador novo: média de todos, com peso menor
       M.setPrior(p);
-    } catch (e) { /* sem perfil: começa do zero, como antes */ }
+      return r.de === 'apelido' ? 'apelido' : 'geral';
+    } catch (e) { return 'nenhuma'; } // sem perfil: começa do zero
   }
   async function startPlay() {
     if (convidado() && !apelido()) { alert('Escreva um apelido para começar.'); const i = views.play.querySelector('.inp'); if (i) i.focus(); return; }
     if (screens.play) screens.play.destroy();
-    await carregarPerfil(playCfg.bot);
+    const memoria = await carregarPerfil(playCfg.bot);
     const botId = playCfg.bot, p = profile(botId);
     const first = playCfg.first === 'voce' ? 0 : playCfg.first === 'bot' ? 1 : undefined;
     screens.play = new GameScreen(views.play, {
       kind: 'humano', names: ['Você', p.name], bots: [null, B.createBot(botId)], botIds: [null, botId],
       players: [{ type: 'humano', id: 'humano' }, B.playerMeta(botId)],
-      firstMao: first, speed: playCfg.speed, clock: playCfg.clock,
+      firstMao: first, speed: playCfg.speed, clock: playCfg.clock, memoria,
       onExit: renderPlay, onAgain: startPlay
     });
     toBoard(views.play);
