@@ -10,9 +10,8 @@
  *   { acao:'mao', vira:'7c', cartas:['3p','ae','4o'] }                  cartas do Mestre nesta mão
  *   { acao:'carta', carta:'2c' }  ou  { acao:'carta', coberta:true }    lance do adversário
  *   { acao:'truco' } { acao:'aceito' } { acao:'corro' } { acao:'desisto' } { acao:'vou' }
- *   { acao:'revelar', cartas:['4p','5o'] }      (opcional) cartas que o adversário não mostrou na última mão
- *   { acao:'desfazer' }
  * Nas respostas, o lado da plataforma (o Mestre) aparece como `jogador` e quem está do outro lado como `adversario`.
+ * Lance informado não volta: não há desfazer. Carta do adversário só entra quando é jogada na mesa.
  * Cartas: valor (4 5 6 7 Q J K A 2 3) + naipe (o=ouros e=espadas c=copas p=paus, ou o símbolo). */
 (function (root) {
   'use strict';
@@ -183,22 +182,12 @@
     const novo = JSON.parse(JSON.stringify(st));
     const antes = foto(st).foto;
     const ultima = novo.maos[novo.maos.length - 1];
-    if (acao === 'desfazer') {
-      if (!ultima) throw new Error('nada para desfazer');
-      if (ultima.reveladas) delete ultima.reveladas;
-      else if (ultima.acts.length) ultima.acts.pop();
-      else novo.maos.pop();
-    } else if (acao === 'mao') {
+    if (acao === 'mao') {
       if (antes.fim) throw new Error('a partida já acabou');
       if (antes.precisa !== 'mao') throw new Error('a mão atual ainda não terminou');
       const vira = carta(b.vira), cartas = (b.cartas || []).map(carta);
       if (cartas.length !== 3 || new Set(cartas.concat([vira])).size !== 4) throw new Error('informe a vira e 3 cartas diferentes para o jogador');
       novo.maos.push({ vira, cartas, acts: [] });
-    } else if (acao === 'revelar') {
-      if (!ultima || antes.precisa === 'jogada') throw new Error('só dá para revelar as cartas depois que a mão termina');
-      const cs = (b.cartas || []).map(carta), proib = new Set([ultima.vira].concat(ultima.cartas));
-      if (!cs.length || cs.length > 3 || cs.some(c => proib.has(c))) throw new Error('cartas reveladas inválidas');
-      ultima.reveladas = cs;
     } else {
       if (antes.precisa !== 'jogada') throw new Error(antes.fim ? 'a partida já acabou' : 'antes informe a vira e as cartas do jogador (acao "mao")');
       if (acao === 'carta' || acao === 'coberta') {

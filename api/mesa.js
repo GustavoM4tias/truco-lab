@@ -1,6 +1,6 @@
 /* Modo Mesa pela API — o protocolo está descrito no topo de ../mesa.js.
  * POST /api/mesa  { acao:'nova', apelido, comeca }  -> cria a mesa e devolve { id, ... }
- * POST /api/mesa  { id, acao:'mao'|'carta'|'truco'|'aceito'|'corro'|'desisto'|'vou'|'revelar'|'desfazer', ... }
+ * POST /api/mesa  { id, acao:'mao'|'carta'|'truco'|'aceito'|'corro'|'desisto'|'vou', ... }
  * GET  /api/mesa?id=<id>   acompanha uma mesa (mesma resposta, sem mudar nada)
  * GET  /api/mesa           últimas mesas */
 require('../mestre-tabela.js');
@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
       const g = r.registro, ts = new Date(g.ts).toISOString();
       await q`insert into partidas (id, ts, jogador, tipo, conferida, rec) values (${g.id}, ${ts}, ${limpo(g.jogador)}, 'mesa', true, ${JSON.stringify(g)}::jsonb)
         on conflict (id) do update set rec = excluded.rec`;
-    } else await q`delete from partidas where id = ${'mesa-' + e.id}`; // desfez o último lance de uma partida encerrada
+    }
     res.status(200).json(r.foto);
   } catch (e) { res.status(500).json({ erro: String(e.message || e) }); }
 };

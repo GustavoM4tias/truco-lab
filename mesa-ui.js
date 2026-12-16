@@ -17,7 +17,7 @@
   }
   const net = () => window.TrucoLab && window.TrucoLab.Net.ok;
   let root = null, foto = null, erro = '', ocupado = false;
-  let sel = { vira: null, cartas: [] }, coberta = false, revelando = null;
+  let sel = { vira: null, cartas: [] }, coberta = false;
   let cfg = { apelido: ls.get(K_AP) || '', comeca: 'adversario' };
 
   async function chamar(body) {
@@ -46,7 +46,7 @@
     try {
       foto = await chamar(Object.assign({ id: foto && foto.id }, body));
       ls.set(K_ID, foto.id);
-      sel = { vira: null, cartas: [] }; coberta = false; revelando = null;
+      sel = { vira: null, cartas: [] }; coberta = false;
     } catch (e) { erro = e.message; }
     ocupado = false;
     desenhar();
@@ -140,27 +140,15 @@
           h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: coberta, onchange: e => { coberta = e.target.checked; desenhar(); } }), 'Jogou coberta'),
           coberta ? h('button', { class: 'btn', onclick: () => enviar({ acao: 'coberta' }) }, 'Coberta, não vi qual era') : null) : null) : null);
   }
-  function etapaRevelar() {
-    const ult = foto.historico.length;
-    if (revelando == null) return ult && foto.mao > 0 ? h('button', { class: 'btn', onclick: () => { revelando = []; desenhar(); } }, 'Informar cartas que ele não mostrou (opcional)') : null;
-    return h('div', { class: 'mesa-step' },
-      h('h3', {}, 'Cartas que ' + quem('adversario') + ' não mostrou na última mão'),
-      baralho([], revelando, id => { revelando = revelando.includes(id) ? revelando.filter(c => c !== id) : revelando.length < 3 ? revelando.concat([id]) : revelando; desenhar(); }),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn green', disabled: !revelando.length, onclick: () => enviar({ acao: 'revelar', cartas: revelando }) }, 'Guardar'),
-        h('button', { class: 'btn', onclick: () => { revelando = null; desenhar(); } }, 'Cancelar')));
-  }
-
   function desenhar() {
     if (!root) return;
     if (!foto) { root.replaceChildren(etapaInicio(), erro ? h('p', { class: 'note err' }, erro) : ''); return; }
     const f = foto, corpo = [topo(), falas(), tabuleiro()];
     if (erro) corpo.push(h('p', { class: 'note err' }, erro));
-    if (f.fim) corpo.push(h('div', { class: 'mesa-step' }, h('h3', {}, 'Fim de jogo — ' + quem(f.vencedor) + ' venceu'), etapaRevelar()));
-    else if (f.precisa === 'mao') { if (revelando != null) corpo.push(etapaRevelar()); else corpo.push(etapaMao(), etapaRevelar()); }
+    if (f.fim) corpo.push(h('div', { class: 'mesa-step' }, h('h3', {}, 'Fim de jogo — ' + quem(f.vencedor) + ' venceu')));
+    else if (f.precisa === 'mao') corpo.push(etapaMao());
     else corpo.push(etapaJogada());
     corpo.push(h('div', { class: 'row mesa-foot' },
-      h('button', { class: 'btn', disabled: ocupado || !f.mao, onclick: () => enviar({ acao: 'desfazer' }) }, '↩ Desfazer'),
       h('button', { class: 'btn', onclick: () => { if (f.fim || confirm('Sair desta partida e começar outra?')) { foto = null; ls.set(K_ID, null); desenhar(); } } }, 'Nova partida'),
       h('details', { class: 'mesa-log' }, h('summary', {}, 'Lances da partida'), (f.historico || []).map(n => h('p', {}, 'Mão ' + n.mao + ' · ' + n.texto.replace('👉 ', ''))))));
     root.replaceChildren(h('div', { class: 'mesa' }, corpo));

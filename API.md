@@ -37,8 +37,6 @@ Todas são `POST` com `content-type: application/json`. Todas levam o `id` da me
 | Adversário correu do pedido | `{"id":"...","acao":"corro"}` |
 | Adversário desistiu da mão | `{"id":"...","acao":"desisto"}` |
 | Adversário vai jogar a mão de onze | `{"id":"...","acao":"vou"}` |
-| Voltar o último lance | `{"id":"...","acao":"desfazer"}` |
-| Contar cartas que o adversário não chegou a jogar (opcional, depois da mão) | `{"id":"...","acao":"revelar","cartas":["4p","5o"]}` |
 
 Para só consultar a mesa, sem mudar nada: `GET /api/mesa?id=<id>`.
 
@@ -109,3 +107,5 @@ A resposta vem com `{"erro":"..."}` e nada é gravado. Os comuns:
 ## Bom saber
 - A partida fica gravada no site com o apelido informado e entra no estudo da plataforma.
 - O jogador lê o comportamento do adversário só durante a própria partida; não traz nada de partidas anteriores.
+- Lance informado vale: não existe desfazer. Confira antes de enviar.
+- As cartas do adversário só entram quando são jogadas na mesa. As que ele não jogou nunca são informadas.
