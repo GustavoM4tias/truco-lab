@@ -204,3 +204,7 @@ da partida seguinte, com peso limitado a 16 observações e esquecimento de 10% 
 média de todos os jogadores, com peso menor. Prova com memória (`MESTRE_MEMORIA=1`): 71,7% → 72,2% (mp 8: 72,1%;
 mp 30: 72,3%). O perfil é refeito no servidor a cada partida gravada; `node ml/memoria.js` refaz tudo do zero.
 Limite: a prova usa bots de estilo fixo; gente muda de estilo, então o ganho real tende a ser menor.
+
+## Modo voz (16/12/2026) — retirado
+
+Foi feito e retirado no mesmo dia a pedido do Gustavo: a plataforma tem um foco só, um Mestre que ganha de adversários variados. O código ficou no histórico do Git (commit "Modo voz").
