@@ -177,3 +177,11 @@ Conclusão firme: mais treino bruto do mesmo desenho não rende. O ganho vem das
   com o mesmo número de cartas acima dela (as que já saíram não contam). 71,0% → 71,6% geral; clone 71,4% → 72,6%.
 
 Prova final (96 mil partidas, semente aj-9): **71,9%**, pior limite inferior 68,0%, 0 erros de lógica.
+
+## Comparativo das versões (15/12/2026, 21h) — `node ml/versoes.js`
+
+Mesma prova (96 mil partidas, semente versoes-1) para as seis versões que foram ao ar no dia:
+13h18 66,7% → 14h46 70,6% → 17h31 71,0% → 18h44 71,1% → 19h42 71,2% → atual 71,7% (pior caso 62,4% → 67,2%; 0 erros).
+Duelo direto da atual contra cada antiga: 50,2% a 50,7% (empate). O ganho é em aproveitar adversários imperfeitos,
+não em força "espelhada". Detalhe em `dados/versoes/comparativo.json`.
+Treino 7 (20 min, 342 mi de mãos): duelo 49,9%, prova 71,1% contra 71,7% da atual. Tabela do treino 3 mantida.
