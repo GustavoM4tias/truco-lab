@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const E = require('../plataforma/engine.js');
 const B = require('../plataforma/bots.js');
-const M = require('../plataforma/mestre.js');
+const M = require(process.env.MESTRE_CODIGO || '../plataforma/mestre.js'); // MESTRE_CODIGO: testar outra versão do código
 
 const { opponents } = require('./perfis.js');
 function makeBot(spec, rng) { return spec.P ? B.createBotFromParams(spec.P, rng, spec.name) : B.createBot(spec.id, rng); }
