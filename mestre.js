@@ -178,12 +178,14 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8, v1: 0.02 };
   /* 17/12/2026, das mesas da API: k5 1,6→4 e w2 6→3 (paga mais cedo quem pede truco toda hora), sf (não paga sem chance),
    * xb (não aumenta em cima do pedido dele com a mão morta).
    * 17/12/2026, 2ª rodada, de 393 mãos reais: sp (truco de quem pede pouco é de verdade: só paga com chance >= 1,8x a mínima) e qHi 1,25→1,4.
+   * 17/12/2026, 3ª rodada: v1 (1ª vaza respondendo: conta exata das cartas tira a jogada que piora a mão em mais de 2 pontos;
+   * caso real: 11x11, guardou a manilha e entregou a 1ª vaza, 75,8% contra 80,7%).
    * ANTES[n] = valores da versão n do Mestre, para refazer mesas criadas com ela (mesa.js, campo mv). */
-  const ANTES = { 1: { k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25 }, 2: { sp: 0, qHi: 1.25 } }, VERSAO = 3;
+  const ANTES = { 1: { k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25, v1: 0 }, 2: { sp: 0, qHi: 1.25, v1: 0 }, 3: { v1: 0 } }, VERSAO = 4;
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -292,6 +294,35 @@
       }
     });
     return contadores(mem);
+  }
+  /* 1ª vaza com a carta dele na mesa: chance de ganhar a MÃO (só cartas, sem aposta) para cada carta minha, contando
+   * todas as duplas de cartas que ele ainda pode ter. Quem abre a 2ª vaza escolhe sem ver a mão do outro (eu: a melhor
+   * carta na média; ele: a melhor contra a minha mão, que é o pior caso para mim). Ganhar a 1ª vale o desempate. */
+  function vaza1(view, en, os) {
+    const me = view.me, opp = 1 - me, known = new Set([view.vira.id]);
+    view.hand.forEach(c => known.add(c.id));
+    view.rounds.forEach(rd => rd.plays.forEach(pl => pl && pl.c && known.add(pl.c.id)));
+    const cnt = {}; for (const c of makeDeck()) if (!known.has(c.id)) { const z = s14(c, view.manilha); cnt[z] = (cnt[z] || 0) + 1; }
+    const U = Object.keys(cnt).map(Number);                        // forças possíveis, com quantas cartas de cada
+    const fim = res => { const z = resolveResults(res); return !z.done ? -1 : z.winner === me ? 1 : z.winner === opp ? 0 : 0.5; };
+    const w = (a, b) => a > b ? me : b > a ? opp : 't';
+    // 3ª vaza: uma carta de cada
+    const v3 = (res, m, o) => fim(res.concat([w(m, o)]));
+    // 2ª vaza comigo respondendo à carta o1 dele (resta o2): escolho a melhor
+    const resp = (res, my, o1, o2) => { let b = 0; for (let i = 0; i < 2; i++) { const r2 = res.concat([w(my[i], o1)]), f = fim(r2), x = f >= 0 ? f : v3(r2, my[1 - i], o2); if (x > b) b = x; } return b; };
+    // 2ª vaza comigo abrindo com my[i]: ele responde com a que for pior para mim
+    const abre = (res, my, i, o) => { let b = 1; for (let j = 0; j < 2; j++) { const r2 = res.concat([w(my[i], o[j])]), f = fim(r2), x = f >= 0 ? f : v3(r2, my[1 - i], o[1 - j]); if (x < b) b = x; } return b; };
+    return en.hand.map((h, k) => {
+      const my = en.hand.filter((_, j) => j !== k).map(x => x.s), r1 = w(h.s, os), res = [r1];
+      let n = 0, a0 = 0, a1 = 0, t = 0;
+      for (let x = 0; x < U.length; x++) for (let y = x; y < U.length; y++) {
+        const q = x === y ? cnt[U[x]] * (cnt[U[x]] - 1) / 2 : cnt[U[x]] * cnt[U[y]]; if (!q) continue;
+        const o = [U[x], U[y]]; n += q;
+        if (r1 === me) { a0 += q * abre(res, my, 0, o); a1 += q * abre(res, my, 1, o); }
+        else t += q * Math.min(resp(res, my, o[0], o[1]), resp(res, my, o[1], o[0]));
+      }
+      return n ? (r1 === me ? Math.max(a0, a1) : t) / n : 0;
+    });
   }
   function decideCore(view, rng, mem) {
     ensureTable();
@@ -402,7 +433,7 @@
     }
     // se perder esta mão já entrega a partida, pedir não custa nada
     if (canR && view.score[opp] + view.value >= view.target) return { type: 'raise' };
-    const en = encode(view), pr = consulta(en);
+    const en = encode(view); let pr = consulta(en);
     if (!pr) return fallback();
     stats.tabela++;
     const legal = [0, 0, 0, view.canCover ? 1 : 0, canR ? 1 : 0];
@@ -415,6 +446,13 @@
     // 1ª vaza: se dá para ganhar e o resto da mão é fraco, entregar a primeira nunca compensa
     if (TILT.fv && os >= 0 && view.roundIdx === 0 && en.hand.length === 3 && en.hand[2].s > os && en.hand[1].s < TILT.fv)
       for (let k = 0; k < 3; k++) if (en.hand[k].s <= os) legal[k] = 0;
+    // 1ª vaza, respondendo: fica de fora a carta que deixa a mão claramente pior na conta exata das cartas
+    if (TILT.v1 && os >= 0 && view.roundIdx === 0 && en.hand.length === 3) {
+      const pv = vaza1(view, en, os), best = Math.max(pv[0], pv[1], pv[2]);
+      let mov = 0, bk = -1; const p2 = [pr[0], pr[1], pr[2], pr[3], pr[4]];
+      for (let k = 0; k < 3; k++) { if (legal[k] && pv[k] < best - TILT.v1) { legal[k] = 0; mov += p2[k]; p2[k] = 0; } if (legal[k] && (bk < 0 || pv[k] > pv[bk])) bk = k; }
+      if (bk >= 0 && mov > 0) { p2[bk] += mov; pr = p2; }                 // o peso da carta retirada vai para a melhor que ficou
+    }
     let prt = pr, blefePerdido = false;
     if (canR) {
       let tot = 0; for (let i = 0; i < NA; i++) if (legal[i]) tot += pr[i];
@@ -484,7 +522,7 @@
   };
   if (B.register) B.register(PROFILE);
 
-  const api = { TILT, ANTES, VERSAO, newMem, CONT, contadores, juntar, perfilDoRegistro, setPrior: p => { PRIOR = p || null; }, ultimaMem: () => ULT, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
+  const api = { TILT, ANTES, VERSAO, vaza1, newMem, CONT, contadores, juntar, perfilDoRegistro, setPrior: p => { PRIOR = p || null; }, ultimaMem: () => ULT, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
     tableSize: () => { ensureTable(); return KEYS ? KEYS.length : 0; } };
   if (NODE) module.exports = api; else root.TrucoMestre = api;
 })(typeof window !== 'undefined' ? window : globalThis);
