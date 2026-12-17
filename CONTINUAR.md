@@ -31,7 +31,7 @@ Limite que vale para as três: o Mestre é para treino, estudo e baralho físico
 - Prova contra 32 perfis: 71,7% sem memória e 72,2% com memória entre partidas (`MESTRE_MEMORIA=1 node ml/prova.js 1500 6 mestre <semente>`). Treino bruto chegou no teto.
 - Contra gente de verdade: Gustavo 13 × 15 Mestre (28 partidas; pela medição de sorte, empate técnico: 49% de mãos boas, 50% dos pontos); Taketa 1 × 2.
 - Estudo das mesas da API (17/12/2026): `node ml/mesas.js --log` lista cada mão; `node ml/mesa-audit.js --baixar` audita as apostas do Mestre. Prova com os estilos das mesas: `EXEMPLOS=1 node ml/prova.js 1500 6 mestre <semente>` (73,0%; 73,7% com memória).
-- 2ª rodada (17/12/2026): `node ml/estilo.js <arquivo.jsonl> [--junto]` mede o estilo dos adversários; a auditoria grava `dados/derivados/mesa-decisoes.json`. Prova de referência agora com 40 adversários: 75,0% (75,4% com memória).
+- 2ª rodada (17/12/2026): `node ml/estilo.js <arquivo.jsonl> [--junto]` mede o estilo dos adversários; a auditoria grava `dados/derivados/mesa-decisoes.json`. Prova de referência agora com 40 adversários: 75,3% (3ª rodada, regra da 1ª vaza `v1`).
 - Ferramentas de estudo: `ml/sorte.js` (sorte × jogo), `ml/pedidos.js` (quanto rende cada tipo de pedido), `ml/memoria.js` (refaz os perfis dos jogadores no banco), `ml/versoes.js` (compara versões).
 
 - Memória entre partidas é opção na tela inicial do Jogar, desligada por padrão; cada partida grava o campo `memoria`. Leitura e narração (voz) também é opção, desligada por padrão.
