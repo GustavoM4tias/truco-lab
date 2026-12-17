@@ -330,3 +330,13 @@ Pedido do Gustavo: o Mestre joga a mão de onze com mão fraca demais. Dados rea
 **Mudança:** `om` 0,06: só joga a mão de onze se a chance passar o mínimo da conta do placar em 6 pontos (na prática, de ~49% para ~55%). Prova (semente noite-2, 64 000 partidas): sem folga 75,06%; 0,05 → 75,07%; 0,10 → 74,90%; 0,15 → 74,67%. Folga maior custa vitórias contra os simulados; ficou no ponto em que ainda é de graça.
 
 Versão do Mestre: 7. As 146 mesas guardadas refazem sem erro.
+
+## Sexta rodada: 2ª vaza (17/12/2026, noite)
+
+**Caso apontado pelo Gustavo:** 3 × 3, vira 2♦, Mestre com K♣ 6♣ 7♠. Perdeu a 1ª (K♣ contra A♣); o adversário abriu a 2ª com 4♣ e o Mestre ganhou com o 7♠, guardando o 6♣, que empatou com o 6♥ na 3ª e perdeu a mão. A tabela dava peso 0 ao 6 nesse ponto.
+
+**Mudança:** `d2` 1: na 2ª vaza, respondendo a carta aberta, se as duas cartas ganham, só a menor é jogada (a maior fica para a 3ª). Prova (noite-2): 75,1% com e sem; o caso é raro.
+
+**Testado e não adotado:** saída da 1ª vaza em mão sem aposta pela conta com cartas abertas dos dois lados: 75,1% → 73,7%. Caso conferido (11 × 9 contra, vira 4♣, Mestre com 7♣ 7♥ 2♠ abrindo): sair com o 7 ganha 26,2% das 7 140 mãos possíveis do adversário, sair com o 2 ganha 13,1%. A tabela estava certa.
+
+Versão do Mestre: 8 (`ANTES[7] = { d2: 0 }`). As 179 mesas guardadas refazem sem erro.
