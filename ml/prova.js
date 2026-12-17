@@ -11,7 +11,8 @@ const E = require('../plataforma/engine.js');
 const B = require('../plataforma/bots.js');
 const M = require(process.env.MESTRE_CODIGO || '../plataforma/mestre.js'); // MESTRE_CODIGO: testar outra versão do código
 
-const { opponents } = require('./perfis.js');
+const PF = require('./perfis.js');
+const opponents = () => process.env.EXEMPLOS === 'so' ? PF.exemplos() : process.env.EXEMPLOS ? PF.opponents().concat(PF.exemplos()) : PF.opponents(); // EXEMPLOS=1 soma os estilos das mesas; EXEMPLOS=so roda só eles
 function makeBot(spec, rng) { return spec.P ? B.createBotFromParams(spec.P, rng, spec.name) : B.createBot(spec.id, rng); }
 
 function wilson(k, n) {

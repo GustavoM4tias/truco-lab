@@ -12,8 +12,20 @@ function opponents() {
   for (const id of ['estrategista', 'certinho', 'blefador', 'maluco', 'medroso']) list.push({ name: id, id });
   return list;
 }
+/* Estilos vistos nas mesas da API (17/12/2026) que a grade não cobre: gente que pede truco quase toda mão,
+ * que paga quase tudo, que devolve o pedido (seis em cima do truco). Entram na prova com EXEMPLOS=1. */
+function exemplos() {
+  const base = { trap: 0.1, noise: 0.06, showRate: 0.2, cover: 0.2, onzeAdj: 0 };
+  return [
+    { name: 'ex trucador', P: Object.assign({}, base, { acceptMin: 0.40, raiseMin: 0.55, bluff: 1.6, aggr: 1 }) },   // pede em ~metade das mãos fracas
+    { name: 'ex truca tudo', P: Object.assign({}, base, { acceptMin: 0.35, raiseMin: 0.30, bluff: 2.9, aggr: 1 }) }, // pede quase sempre
+    { name: 'ex pagador', P: Object.assign({}, base, { acceptMin: 0.12, raiseMin: 0.80, bluff: 0.1, aggr: 0.7 }) },  // paga quase tudo
+    { name: 'ex devolve', P: Object.assign({}, base, { acceptMin: 0.25, raiseMin: 0.60, bluff: 2.4, aggr: 0.9 }) },  // paga muito e devolve o pedido
+    { name: 'ex só valor', P: Object.assign({}, base, { acceptMin: 0.55, raiseMin: 0.78, bluff: 0, aggr: 1 }) }      // nunca blefa
+  ];
+}
 /* só os números (para o treino): grade + clone + perfis antigos com parâmetros */
 function paramSets() {
   return opponents().map(o => o.P || (B.PROFILES.find(p => p.id === o.id) || {}).P).filter(Boolean);
 }
-module.exports = { CLONE, opponents, paramSets };
+module.exports = { CLONE, opponents, paramSets, exemplos };
