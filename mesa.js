@@ -32,8 +32,9 @@
 
   /* Refaz a partida a partir do estado. Devolve o jogo e o que falta informar. */
   function montar(st) { // mesa criada antes de 17/12/2026 (sem st.mv) é refeita com o Mestre daquela época, senão os lances informados deixam de encaixar
-    if (st.mv >= 2 || !M.ANTES) return montar0(st);
-    const agora = {}; for (const k in M.ANTES) { agora[k] = M.TILT[k]; M.TILT[k] = M.ANTES[k]; }
+    const ant = M.ANTES && M.ANTES[st.mv || 1];                 // mv = versão do Mestre quando a mesa foi criada
+    if (!ant) return montar0(st);
+    const agora = {}; for (const k in ant) { agora[k] = M.TILT[k]; M.TILT[k] = ant[k]; }
     try { return montar0(st); } finally { for (const k in agora) M.TILT[k] = agora[k]; }
   }
   function montar0(st) {
@@ -180,7 +181,7 @@
     const acao = String(b.acao || '').toLowerCase();
     if (acao === 'nova') {
       const c = String(b.comeca || 'adversario').toLowerCase();
-      st = { v: 1, mv: 2, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      st = { v: 1, mv: M.VERSAO, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
       return Object.assign({ estado: st }, foto(st));
     }
     if (!st) throw new Error('mesa não encontrada');
