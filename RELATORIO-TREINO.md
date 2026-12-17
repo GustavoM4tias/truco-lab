@@ -291,3 +291,13 @@ Pior adversário depois: 72,2% (antes 69,6%). Erros de lógica: 0.
 **Limites.** O ganho foi medido contra simulados; contra gente só as próximas partidas dizem. A regra `sp` pode ser explorada por quem blefa pouco mas na hora certa; a leitura de frequência (`q`) é a única defesa hoje.
 
 **Mesas antigas.** `ANTES` agora é por versão (`mv` 1, 2; atual 3). As 119 mesas guardadas refazem sem erro; 18 quebrariam sem a proteção.
+
+## Terceira rodada: a 1ª vaza (17/12/2026, fim da tarde)
+
+**Caso real** (mesa 2a5a448f67, 11 × 11, mão de ferro): vira Q♦, Mestre com J♦ (manilha) A♦ Q♠, adversário abriu com 2♠. A tabela mandou jogar a Q♠ e guardar a manilha. Conta exata das cartas: ganhar a 1ª com a manilha dá 80,7% de chance na mão, entregar dá 75,8%. Quem ganha a 1ª leva o desempate.
+
+**Mudança** (`v1` 0,02 em `TILT`, função `vaza1` em `plataforma/mestre.js`): na 1ª vaza, respondendo a uma carta aberta, o Mestre calcula a chance de ganhar a mão com cada carta sua, contra todas as duplas de cartas que o adversário ainda pode ter, e tira do sorteio a jogada que fica mais de 2 pontos abaixo da melhor. A conta olha só as cartas (não a aposta).
+
+**Medição** (40 adversários, semente base-18, 64 000 partidas): 74,98% → 75,33%. Margens 0,05 e 0,10 deram 75,26% e 75,17%. Erros de lógica: 0.
+
+**Mesas antigas:** versão do Mestre agora 4 (`ANTES[3] = { v1: 0 }`). As 124 mesas guardadas refazem sem erro; 22 quebrariam sem a proteção.
