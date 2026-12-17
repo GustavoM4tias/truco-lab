@@ -340,3 +340,13 @@ Versão do Mestre: 7. As 146 mesas guardadas refazem sem erro.
 **Testado e não adotado:** saída da 1ª vaza em mão sem aposta pela conta com cartas abertas dos dois lados: 75,1% → 73,7%. Caso conferido (11 × 9 contra, vira 4♣, Mestre com 7♣ 7♥ 2♠ abrindo): sair com o 7 ganha 26,2% das 7 140 mãos possíveis do adversário, sair com o 2 ganha 13,1%. A tabela estava certa.
 
 Versão do Mestre: 8 (`ANTES[7] = { d2: 0 }`). As 179 mesas guardadas refazem sem erro.
+
+## Sétima rodada: bateria das versões 7 e 8 (17/12/2026, noite)
+
+**Dados.** Partidas terminadas por versão: v1 5 de 8, v2 15 de 25, v3 2 de 4, v5 5 de 10, v7 3 de 6, v8 14 de 18 (parte contra apelidos de teste).
+
+**Versões 7 e 8, por decisão:** pedido com 75% ou mais: 74, saldo +132. Blefe com mão perdida: 5, correu dos 5. Pedido com menos de 30% e mão viva: 14, correu de 7, saldo −14. Mão de onze jogada: 7, ganhou 6.
+
+**Testado e não adotado (noite-2, base 75,1%):** `fa` 0,5 → 74,9%; `fB` 0,85 → 74,7%. Não medido: `sp` 1,65.
+
+**Próximo passo sugerido:** varrer a tabela atrás de jogadas dominadas (carta maior gasta sem necessidade), como a da sexta rodada. Sem mudança no Mestre: versão 8.
