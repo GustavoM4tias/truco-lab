@@ -248,3 +248,46 @@ Os 5 estilos novos estão em `ml/perfis.js` (`exemplos()`): trucador, truca tudo
 **Limites.** 117 mãos é pouco: as falhas 1 a 3 foram vistas em poucos lances e confirmadas contra bots, não contra gente. O adversário das mesas não tem as cartas não jogadas registradas, então não dá para medir sorte nem blefe dele.
 
 **Mesas antigas.** A mesa é refeita do zero a cada chamada, então mudar o Mestre quebraria mesas em andamento (5 das 58 quebrariam). Mesas criadas antes desta data são refeitas com os valores antigos (`ANTES` em `mestre.js`); as novas levam `mv: 2`.
+
+## Segunda rodada com as mesas da API (17/12/2026, tarde)
+
+**Dados.** 119 mesas no banco; fora as 17 de roteiro ("Teste"), são 393 mãos normais contra gente (33 partidas terminadas, Mestre 20 × 13). Contra os 19 apelidos com nome: 11 vitórias em 20.
+
+**Estilo medido** (`node ml/estilo.js dados/partidas-mesa.jsonl --junto`), comparado com os simulados da prova:
+
+| | Gente (393 mãos) | Simulados da grade |
+|---|---|---|
+| Adversário pede truco primeiro | 33% das mãos | 18% a 66% |
+| Mestre corre do pedido | 60% | 48% a 72% |
+| Pedido pago: adversário ganha | 50% | 31% a 69% |
+| Adversário corre do pedido do Mestre | 59% | 66% a 90% |
+| Adversário devolve (seis) | 10% | 1% a 17% |
+
+A diferença grande: gente paga o truco do Mestre o dobro das vezes.
+
+**Calibração** (`dados/derivados/mesa-decisoes.json`, gravado por `ml/mesa-audit.js`). Chance = contra cartas ao acaso.
+- Mestre pagou truco com chance abaixo de 50%: 14 vezes, perdeu 13. Entre 50% e 60%: ganhou 3 de 7. Acima de 60%: ganhou 22 de 31. O truco de gente é quase sempre de verdade.
+- Pedidos do Mestre com mão forte ou ganha (91): adversário correu em 61, pagou em 30 e perdeu 27. Com mão fraca (28): correu em 16, pagou e ganhou em 12. Saldo perto de zero, igual a não blefar.
+
+**Mudança adotada** (`TILT` em `plataforma/mestre.js`):
+- `sp` 1,8: contra quem não pede truco toda hora, só paga se a chance for pelo menos 1,8 vez a mínima da conta (perto de 60% num truco comum). Quem pede toda hora (`q > qHi`) continua sendo pago como antes.
+- `qHi` 1,25 → 1,4.
+
+**Testado e descartado:** pedir mais com mão muito forte (`vr`: 73,0 → 72,4 / 72,0) e pedir mais contra quem paga bastante (`fT` 0,7: 72,6); blefar menos com a mão perdida (`bc` 0,6: −0,5). O código dessas tentativas foi retirado.
+
+**Medição** (40 adversários: 32 perfis + 5 estilos + 3 "reais"; 64 000 partidas; mesmas cartas antes e depois):
+
+| Prova | Antes | Depois |
+|---|---|---|
+| semente base-18 | 73,0% | 75,0% |
+| semente confirma-18 | 72,8% | 74,8% |
+| confirma-18 com memória entre partidas | 73,5% | 75,4% |
+| só os 3 "reais" (confirma-18) | 70,9% | 73,4% |
+
+Pior adversário depois: 72,2% (antes 69,6%). Erros de lógica: 0.
+
+**Adversários novos na prova** (`reais()` em `ml/perfis.js`, entram com `EXEMPLOS=1`): real médio, real firme, real solto, com as taxas acima. `EXEMPLOS=antes` roda sem eles (os 37 da rodada anterior).
+
+**Limites.** O ganho foi medido contra simulados; contra gente só as próximas partidas dizem. A regra `sp` pode ser explorada por quem blefa pouco mas na hora certa; a leitura de frequência (`q`) é a única defesa hoje.
+
+**Mesas antigas.** `ANTES` agora é por versão (`mv` 1, 2; atual 3). As 119 mesas guardadas refazem sem erro; 18 quebrariam sem a proteção.

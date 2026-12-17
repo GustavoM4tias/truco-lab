@@ -22,6 +22,16 @@ function exemplos() {
     { name: 'ex pagador', P: Object.assign({}, base, { acceptMin: 0.12, raiseMin: 0.80, bluff: 0.1, aggr: 0.7 }) },  // paga quase tudo
     { name: 'ex devolve', P: Object.assign({}, base, { acceptMin: 0.25, raiseMin: 0.60, bluff: 2.4, aggr: 0.9 }) },  // paga muito e devolve o pedido
     { name: 'ex só valor', P: Object.assign({}, base, { acceptMin: 0.55, raiseMin: 0.78, bluff: 0, aggr: 1 }) }      // nunca blefa
+  ].concat(process.env.EXEMPLOS === 'antes' ? [] : reais());
+}
+/* Estilo MÉDIO medido em 393 mãos reais das mesas (17/12/2026, 2ª rodada): pede truco em 1/3 das mãos, corre de 59% dos pedidos
+ * do Mestre (os simulados correm de ~80%), devolve 10%, e o truco dele ganha metade das vezes quando é pago. */
+function reais() {
+  const base = { trap: 0.1, noise: 0.06, showRate: 0.2, cover: 0.2, onzeAdj: 0.05 };
+  return [
+    { name: 'real médio', P: Object.assign({}, base, { acceptMin: 0.38, raiseMin: 0.72, bluff: 0.15, aggr: 0.45 }) },
+    { name: 'real firme', P: Object.assign({}, base, { acceptMin: 0.42, raiseMin: 0.76, bluff: 0.04, aggr: 0.5 }) },
+    { name: 'real solto', P: Object.assign({}, base, { acceptMin: 0.30, raiseMin: 0.66, bluff: 0.30, aggr: 0.5 }) }
   ];
 }
 /* só os números (para o treino): grade + clone + perfis antigos com parâmetros */

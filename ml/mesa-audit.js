@@ -38,6 +38,7 @@ const ARQ = path.join(__dirname, '..', 'dados', 'mesas-estado.json');
     }
     return a;
   };
+  const TODAS = [];
   const T = { n: 0 }, add = (k, pts) => { const t = T[k] = T[k] || { n: 0, pts: 0 }; t.n++; t.pts += pts; };
   for (const st of mesas) {
     cur = [];
@@ -47,6 +48,7 @@ const ARQ = path.join(__dirname, '..', 'dados', 'mesas-estado.json');
     const linhas = [];
     for (const d of cur) {
       const r = res(d.hand); if (r == null) continue;
+      TODAS.push({ ap: st.apelido, mesa: st.id, hand: d.hand, phase: d.phase, ri: d.ri, value: d.value, pend: d.pend, p: +d.p.toFixed(3), t: d.a.type, win: d.cert.win, lose: d.cert.lose, r, score: d.score, how: (hands.find(x => x.no === d.hand) || {}).how, pr: d.pr, mem: d.mem, mesaC: d.mesa });
       const t = d.a.type; let tag = null;
       if (d.phase === 'response') {
         const k = d.p < 0.25 ? 'fraca' : d.p < 0.5 ? 'média-' : d.p < 0.75 ? 'média+' : 'forte';
@@ -65,6 +67,7 @@ const ARQ = path.join(__dirname, '..', 'dados', 'mesas-estado.json');
     }
     if (linhas.length) console.log(`\n## ${st.id} ${st.apelido}\n` + linhas.join('\n'));
   }
+  fs.writeFileSync(path.join(__dirname, '..', 'dados', 'derivados', 'mesa-decisoes.json'), JSON.stringify(TODAS)); // todas as decisões, para análise
   console.log('\n== saldo do Mestre por tipo de decisão (pontos da mão em que a decisão aconteceu) ==');
   for (const k of Object.keys(T).sort()) if (k !== 'n') console.log(`${k.padEnd(34)} ${String(T[k].n).padStart(3)} vezes  saldo ${T[k].pts > 0 ? '+' : ''}${T[k].pts}`);
 })().catch(e => { console.error('falhou: ' + (e.stack || e)); process.exit(1); });
