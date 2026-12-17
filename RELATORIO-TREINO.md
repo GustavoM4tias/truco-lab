@@ -322,3 +322,11 @@ Pior adversário depois: 72,2% (antes 69,6%). Erros de lógica: 0.
 **Caso conferido:** 4 × 1 contra jpmolesto, vira 2♠, Mestre com Q♥ 6♣ 3♦ (manilha), adversário abriu K♣ e o Mestre jogou o 6♣. Conta exata: 61% entregando, 57% ganhando com a manilha.
 
 Versão do Mestre: 6. As 146 mesas guardadas refazem sem erro (34 quebrariam sem a proteção).
+
+## Quinta rodada: mão de onze (17/12/2026, noite)
+
+Pedido do Gustavo: o Mestre joga a mão de onze com mão fraca demais. Dados reais: 47 decisões; jogou 24 (16 vitórias). Com chance estimada de 50–70%: 5 vitórias em 10; com 70% ou mais: 11 em 14. Correu 23 vezes (todas com menos de 50%).
+
+**Mudança:** `om` 0,06: só joga a mão de onze se a chance passar o mínimo da conta do placar em 6 pontos (na prática, de ~49% para ~55%). Prova (semente noite-2, 64 000 partidas): sem folga 75,06%; 0,05 → 75,07%; 0,10 → 74,90%; 0,15 → 74,67%. Folga maior custa vitórias contra os simulados; ficou no ponto em que ainda é de graça.
+
+Versão do Mestre: 7. As 146 mesas guardadas refazem sem erro.
