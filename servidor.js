@@ -57,7 +57,7 @@ const server = http.createServer(async (req, res) => {
         for (const f of files) { all = all.concat(readJsonl(path.join(SELF, f))); if (limite && all.length >= limite) break; }
         return send(res, 200, limite ? all.slice(0, limite) : all);
       }
-      const all = readJsonl(ARQ);
+      const all = readJsonl(url.searchParams.get('fonte') === 'mesa' ? path.join(DADOS, 'partidas-mesa.jsonl') : ARQ);
       return send(res, 200, limite ? all.slice(-limite) : all);
     }
 

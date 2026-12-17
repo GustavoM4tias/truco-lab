@@ -1,6 +1,6 @@
 # Truco Lab — como continuar de outro computador
 
-Estado em 16/12/2026.
+Estado em 17/12/2026.
 
 ## Para que serve
 O Truco Lab é um estudo de aprendizado de máquina no truco paulista 1x1. Três frentes, nesta ordem:
@@ -30,6 +30,7 @@ Limite que vale para as três: o Mestre é para treino, estudo e baralho físico
   teto de blefe com mão perdida (`bc`), ganhar a 1ª vaza com resto fraco (`fv`), carta decisiva na mesa após empate (`dv`).
 - Prova contra 32 perfis: 71,7% sem memória e 72,2% com memória entre partidas (`MESTRE_MEMORIA=1 node ml/prova.js 1500 6 mestre <semente>`). Treino bruto chegou no teto.
 - Contra gente de verdade: Gustavo 13 × 15 Mestre (28 partidas; pela medição de sorte, empate técnico: 49% de mãos boas, 50% dos pontos); Taketa 1 × 2.
+- Estudo das mesas da API (17/12/2026): `node ml/mesas.js --log` lista cada mão; `node ml/mesa-audit.js --baixar` audita as apostas do Mestre. Prova com os estilos das mesas: `EXEMPLOS=1 node ml/prova.js 1500 6 mestre <semente>` (73,0%; 73,7% com memória).
 - Ferramentas de estudo: `ml/sorte.js` (sorte × jogo), `ml/pedidos.js` (quanto rende cada tipo de pedido), `ml/memoria.js` (refaz os perfis dos jogadores no banco), `ml/versoes.js` (compara versões).
 
 - Memória entre partidas é opção na tela inicial do Jogar, desligada por padrão; cada partida grava o campo `memoria`. Leitura e narração (voz) também é opção, desligada por padrão.

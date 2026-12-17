@@ -217,3 +217,34 @@ Limite: a prova usa bots de estilo fixo; gente muda de estilo, então o ganho re
 - Comparação a fazer: ~20 partidas de cada jeito no mesmo apelido.
 - API da mesa: o lado da plataforma passou a se chamar `jogador` nos dados (antes `mestre`); segue sem memória entre partidas.
 - API da mesa e aba Mesa: retirados `desfazer` e `revelar`. Regra dada pelo Gustavo: partida iniciada não volta (sem margem para erro do dealer) e carta do adversário que não foi jogada nunca é conhecida.
+
+## Estudo das mesas da API (17/12/2026)
+
+**Dados.** 58 mesas no banco, 45 delas com apelido de adversário real ("Adversário", "Adversário-teste-1/2"): 117 mãos completas, 8 partidas terminadas (Mestre 5 × 3). As 13 mesas "Teste" são a mesma mão repetida por script e ficaram fora da conta. Ferramentas novas: `ml/mesas.js` (baixa e lista cada mão) e `ml/mesa-audit.js` (olha cada decisão de aposta do Mestre e mostra o que a versão atual faria no lugar).
+
+**O que apareceu.**
+1. *Corre de quem pede truco toda hora.* Contra um adversário que pediu em 5 de 6 mãos, o Mestre correu segurando o 3 na última vaza (só manilha ganhava dele, 88% de chance). A leitura "ele pede muito" existia, mas demorava demais para fazer efeito.
+2. *Paga sem chance.* Em situações raras a tabela manda pagar com carta que não ganha de nada (pagou truco na 3ª vaza com um 4; pagou com zap + 4 para blefar seis depois). É ruído da tabela em pontos pouco visitados no treino.
+3. *Aumenta em cima do pedido do adversário com a mão morta.* Pediu seis depois do truco dele sem ter como ganhar; levou nove e correu (−6). Quem pediu quase nunca corre do próprio pedido.
+4. Blefes de mão perdida com a carta dele à mostra: 7 vezes, 4 colaram e 3 foram pagos. No saldo de pontos dá lucro pequeno; ficou como está.
+5. A mão de 12 pontos perdida (A A 3 contra 3 + manilha) foi azar: o Mestre tinha 93% de chance.
+
+**Mudanças no Mestre** (`plataforma/mestre.js`, constantes `TILT`):
+- `k5` 1,6 → 4 e `w2` 6 → 3: reage mais cedo e mais forte a quem pede muito (paga mais).
+- `sf` 0,5: não paga pedido quando a chance, mesmo contra cartas ao acaso, é menos da metade do mínimo que a conta pede.
+- `xb` 0,25: corta em 75% o aumento em cima do pedido do adversário quando a chance de ganhar é menor que 15%.
+
+**Medição** (mesmas cartas antes e depois, lugares trocados):
+
+| Prova | Antes | Depois |
+|---|---|---|
+| 32 perfis, semente estudo-17, 51 200 partidas | 71,6% | 72,2% |
+| 37 adversários (32 + 5 estilos das mesas), semente confirma-b, 111 000 partidas | 72,4% | 73,0% |
+| 37 adversários com memória entre partidas, 59 200 partidas | 73,2% | 73,7% |
+| Só os 5 estilos das mesas, 25 000 partidas | 76,0% | 77,9% |
+
+Os 5 estilos novos estão em `ml/perfis.js` (`exemplos()`): trucador, truca tudo, pagador, devolve, só valor. Entram na prova com `EXEMPLOS=1` (ou `EXEMPLOS=so` para rodar só eles).
+
+**Limites.** 117 mãos é pouco: as falhas 1 a 3 foram vistas em poucos lances e confirmadas contra bots, não contra gente. O adversário das mesas não tem as cartas não jogadas registradas, então não dá para medir sorte nem blefe dele.
+
+**Mesas antigas.** A mesa é refeita do zero a cada chamada, então mudar o Mestre quebraria mesas em andamento (5 das 58 quebrariam). Mesas criadas antes desta data são refeitas com os valores antigos (`ANTES` em `mestre.js`); as novas levam `mv: 2`.
