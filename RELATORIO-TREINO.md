@@ -301,3 +301,24 @@ Pior adversário depois: 72,2% (antes 69,6%). Erros de lógica: 0.
 **Medição** (40 adversários, semente base-18, 64 000 partidas): 74,98% → 75,33%. Margens 0,05 e 0,10 deram 75,26% e 75,17%. Erros de lógica: 0.
 
 **Mesas antigas:** versão do Mestre agora 4 (`ANTES[3] = { v1: 0 }`). As 124 mesas guardadas refazem sem erro; 22 quebrariam sem a proteção.
+
+**Aperto da regra (17/12/2026, noite).** Nas mãos sem aposta (mão de onze e mão de ferro) não existe motivo para armadilha: `v0` 1 faz o Mestre jogar só a carta de maior chance na 1ª vaza. Prova: 75,3% (igual). Margem zero também nas mãos com aposta foi medida: 75,2%, sem ganho; ficou a margem de 2 pontos (`v1` 0,02), que só deixa escolher entre jogadas praticamente empatadas. Versão do Mestre: 5.
+
+## Quarta rodada: bateria da versão 5 (17/12/2026, noite)
+
+**Dados.** 146 mesas; 566 mãos normais contra gente; 47 partidas terminadas, Mestre 27 × 20. Por versão do Mestre: v1 5 de 8, v2 15 de 25, v3 2 de 4, v5 5 de 10 (107 × 101 em pontos). Dez partidas não separam piora de variação.
+
+**Calibração acumulada** (chance contra cartas ao acaso):
+- Pagar truco: abaixo de 40%, 1 vitória em 9; 40–50%, 0 em 6; 50–60%, 4 em 8; 60–75%, 7 em 10; 75% ou mais, 22 em 33.
+- Pedido do Mestre com mão fraca que ainda pode ganhar (chance < 50%): 45 pedidos, adversário correu de 24, pagou 21 e o Mestre ganhou 1. Sai pior do que não pedir. Com a mão já perdida (14): correu de 8; sai melhor do que perder 1 sempre.
+- Mão de onze jogada com 50–70%: 5 vitórias em 10; com 70% ou mais: 11 em 14.
+
+**Mudança adotada:** `fB` 0,7. Contra quem corre de menos de 70% dos pedidos, o Mestre pede menos com mão fraca que ainda pode ganhar (fator (f/0,7)²). Na prova: 75,01% → 74,99% (neutro); a razão é o dado real acima.
+
+**Testado e não adotado:**
+- `sp` 1,5 (pagar a partir de 50%, como os 4 em 8 sugerem): 75,01% → 74,64%. Fica 1,8; rever com mais mãos nessa faixa.
+- "Sempre ganhar a 1ª vaza quando dá" (`fv` 99): 73,3% contra 75,0–75,3% da conta exata, em duas sementes. Sem regra de 1ª vaza: 74,5%.
+
+**Caso conferido:** 4 × 1 contra jpmolesto, vira 2♠, Mestre com Q♥ 6♣ 3♦ (manilha), adversário abriu K♣ e o Mestre jogou o 6♣. Conta exata: 61% entregando, 57% ganhando com a manilha.
+
+Versão do Mestre: 6. As 146 mesas guardadas refazem sem erro (34 quebrariam sem a proteção).
