@@ -178,7 +178,10 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 6, k4: 2, k5: 1.6, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.25, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0 };
+  /* 17/12/2026, das mesas da API: k5 1,6→4 e w2 6→3 (paga mais cedo quem pede truco toda hora), sf (não paga sem chance),
+   * xb (não aumenta em cima do pedido dele com a mão morta). ANTES = valores anteriores, para refazer mesas antigas. */
+  const ANTES = { k5: 1.6, w2: 6, sf: 0, xb: 1 };
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -346,7 +349,8 @@
         const V = view.value, L = view.pending.level, q = 1 - pw;
         const bEq = q >= 1 ? 1 : Math.min(1, q / (1 - q) * need / (1 - need));     // blefe "de equilíbrio" dele
         const visto = mem ? ((mem.pubW + 1) / (mem.pubW + mem.pubL + 3)) * 3 : 1;   // 1 = blefa o esperado
-        const b2 = Math.max(0.02, Math.min(1, (TILT.pl * bEq + (1 - TILT.pl) * TILT.beta0) * visto));
+        const qf = (TILT.qd && mem && mem.hands >= 3) ? Math.pow(Math.max(1, ((mem.oppRaises + TILT.rho0 * TILT.w2) / (mem.hands + TILT.w2)) / TILT.rho0), TILT.qd) : 1; // pede toda hora = mais blefe no meio
+        const b2 = Math.max(0.02, Math.min(1, (TILT.pl * bEq + (1 - TILT.pl) * TILT.beta0) * visto * qf));
         const post2 = pw * b2 / (pw * b2 + (1 - pw) || 1);
         const pa = Math.max(0, Math.min(1, 2 * V / (L + V) * Math.pow(post2 / Math.max(need, 0.05), TILT.pg)));
         return rng() < pa ? pagar() : { type: 'run' };
@@ -371,6 +375,11 @@
         prr = [prr[0], prr[1], prr[2], prr[3], prr[4]];
         if (dq > 0 && p < pn.need + 0.15) { const acc = prr[0] + prr[4], k = Math.min(1, TILT.lam * dq); prr[1] += acc * k; prr[0] *= 1 - k; prr[4] *= 1 - k; }
         else if (dq < 0 && p > pn.need) { const mv = Math.min(1, TILT.lam * -dq) * prr[1]; prr[1] -= mv; prr[0] += mv; }
+      }
+      // piso de bom senso: sem chance nem contra cartas ao acaso, pagar é só dar pontos (a tabela erra em situações raras)
+      if (TILT.sf && !runLosesMatch && prr[0] > 0) {
+        const p = B.estimate(view, rng, 120).win;
+        if (p < pn.need * TILT.sf) { prr = [0, prr[1] + prr[0], prr[2], prr[3], prr[4]]; }
       }
       let a = pick(prr, [1, 1, 0, 0, canR ? 1 : 0], rng);
       if (a < 0) a = 0;
@@ -444,6 +453,8 @@
         if (r2 > alvo) r2 = alvo;                                   // teto: carta alta dele na mesa
         else if (TILT.bf && r2 < alvo * TILT.bf) r2 = alvo * TILT.bf; // piso: carta baixa dele na mesa
       }
+      // (vale também depois do piso de blefe acima) aumentar em cima do pedido DELE com a mão morta: quem pediu quase nunca corre do próprio pedido
+      if (TILT.xb < 1 && r2 > 0 && view.lastRaiser === opp && est() < 0.15) r2 *= TILT.xb;
       if (r2 !== r && tot > 0) {
         prt = [0, 0, 0, 0, 0];
         const rest = tot - pr[4];
@@ -466,7 +477,7 @@
   };
   if (B.register) B.register(PROFILE);
 
-  const api = { TILT, newMem, CONT, contadores, juntar, perfilDoRegistro, setPrior: p => { PRIOR = p || null; }, ultimaMem: () => ULT, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
+  const api = { TILT, ANTES, newMem, CONT, contadores, juntar, perfilDoRegistro, setPrior: p => { PRIOR = p || null; }, ultimaMem: () => ULT, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
     tableSize: () => { ensureTable(); return KEYS ? KEYS.length : 0; } };
   if (NODE) module.exports = api; else root.TrucoMestre = api;
 })(typeof window !== 'undefined' ? window : globalThis);

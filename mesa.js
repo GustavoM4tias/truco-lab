@@ -31,7 +31,12 @@
   const novoId = () => E.randomSeed().slice(0, 10);
 
   /* Refaz a partida a partir do estado. Devolve o jogo e o que falta informar. */
-  function montar(st) {
+  function montar(st) { // mesa criada antes de 17/12/2026 (sem st.mv) é refeita com o Mestre daquela época, senão os lances informados deixam de encaixar
+    if (st.mv >= 2 || !M.ANTES) return montar0(st);
+    const agora = {}; for (const k in M.ANTES) { agora[k] = M.TILT[k]; M.TILT[k] = M.ANTES[k]; }
+    try { return montar0(st); } finally { for (const k in agora) M.TILT[k] = agora[k]; }
+  }
+  function montar0(st) {
     const maos = st.maos, nomes = [st.apelido || 'Adversário', 'Mestre'];
     const g = new E.Game({
       names: nomes, firstMao: st.comeca ? 1 : 0, seed: 'mesa:' + st.id,
@@ -175,7 +180,7 @@
     const acao = String(b.acao || '').toLowerCase();
     if (acao === 'nova') {
       const c = String(b.comeca || 'adversario').toLowerCase();
-      st = { v: 1, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      st = { v: 1, mv: 2, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
       return Object.assign({ estado: st }, foto(st));
     }
     if (!st) throw new Error('mesa não encontrada');
@@ -199,6 +204,6 @@
     return Object.assign({ estado: novo }, foto(novo)); // se o lance for inválido, foto() lança e nada é gravado
   }
 
-  const api = { aplicar, foto, carta, NAIPE, opcoes };
+  const api = { aplicar, foto, carta, NAIPE, opcoes, montar }; // montar: usado pelo estudo (ml/mesas.js)
   if (NODE) module.exports = api; else root.TrucoMesa = api;
 })(typeof window !== 'undefined' ? window : globalThis);
