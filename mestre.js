@@ -178,7 +178,7 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8, v1: 0.02, v0: 1, fB: 0.7, om: 0.10, d2: 1, wb: 0.5, e2: 1 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8, v1: 0.02, v0: 1, fB: 0.7, om: 0.10, d2: 1, wb: 0.5, e2: 1, g2: 1 };
   /* 17/12/2026, das mesas da API: k5 1,6→4 e w2 6→3 (paga mais cedo quem pede truco toda hora), sf (não paga sem chance),
    * xb (não aumenta em cima do pedido dele com a mão morta).
    * 17/12/2026, 2ª rodada, de 393 mãos reais: sp (truco de quem pede pouco é de verdade: só paga com chance >= 1,8x a mínima) e qHi 1,25→1,4.
@@ -187,7 +187,7 @@
    * 17/12/2026, 4ª rodada (566 mãos reais): fB 0,7 (pedido com mão fraca, mas não perdida: de 45, o adversário pagou 21 e o Mestre ganhou 1).
    * 17/12/2026, 5ª rodada: om 0,06 (mão de onze: só joga com 6 pontos de chance acima do mínimo da conta).
    * ANTES[n] = valores da versão n do Mestre, para refazer mesas criadas com ela (mesa.js, campo mv). */
-  const ANTES = { 1: { e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 2: { e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 3: { e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v1: 0, v0: 0 }, 4: { e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v0: 0 }, 5: { e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4 }, 6: { e2: 0, wb: 1, d2: 0, om: 0 }, 7: { e2: 0, wb: 1, d2: 0, om: 0.06 }, 8: { e2: 0, wb: 1, om: 0.06 }, 9: { e2: 0 } }, VERSAO = 10;
+  const ANTES = { 1: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 2: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 3: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v1: 0, v0: 0 }, 4: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v0: 0 }, 5: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4 }, 6: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0 }, 7: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0.06 }, 8: { g2: 0, e2: 0, wb: 1, om: 0.06 }, 9: { g2: 0, e2: 0 }, 10: { g2: 0 } }, VERSAO = 11;
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -463,6 +463,17 @@
     // 1ª vaza empatou e eu abro a 2ª: quem fizer a maior leva a mão, então só a carta mais forte (18/12/2026)
     if (TILT.e2 && os === -2 && view.roundIdx === 1 && view.results[0] === 't' && en.hand.length === 2 && en.hand[1].s > en.hand[0].s && legal[1]) {
       const p2 = [pr[0], pr[1], pr[2], pr[3], pr[4]]; p2[1] += p2[0] + p2[3]; p2[0] = 0; p2[3] = 0; legal[0] = 0; legal[3] = 0; pr = p2;
+    }
+    // respondendo: se uma carta ainda deixa a mão viva, fica de fora a que perde a mão na hora (18/12/2026)
+    if (TILT.g2 && os >= 0 && en.hand.length >= 2) {
+      const morre = k => { const x = en.hand[k].s, z = resolveResults(view.results.concat([x > os ? me : os > x ? opp : 't'])); return z.done && z.winner === opp; };
+      let vivo = -1; for (let k = 0; k < en.hand.length; k++) if (legal[k] && !morre(k) && (vivo < 0 || en.hand[k].s < en.hand[vivo].s)) vivo = k;
+      if (vivo >= 0) {
+        const p2 = [pr[0], pr[1], pr[2], pr[3], pr[4]]; let mov = 0;
+        for (let k = 0; k < en.hand.length; k++) if (legal[k] && morre(k)) { legal[k] = 0; mov += p2[k]; p2[k] = 0; }
+        if (morre(0)) { mov += p2[3]; p2[3] = 0; legal[3] = 0; }
+        p2[vivo] += mov; pr = p2;
+      }
     }
     let prt = pr, blefePerdido = false;
     if (canR) {
