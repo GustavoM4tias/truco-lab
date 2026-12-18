@@ -364,3 +364,11 @@ Versão do Mestre: 8 (`ANTES[7] = { d2: 0 }`). As 179 mesas guardadas refazem se
 Mínimo da conta do placar para jogar a mão de onze, por pontos do adversário (antes da folga): 0–6: 47–51%; 7: 45%; 8: 42%; 9: 64%; 10: 50%.
 
 Versão do Mestre: 9 (`ANTES[8] = { wb: 1, om: 0.06 }`). As 240 mesas guardadas refazem sem erro.
+
+## Nona rodada: saída depois de empate na 1ª (18/12/2026)
+
+**Caso apontado pelo Gustavo:** 9 × 8, vira A♣, Mestre com K♦ Q♥ 6♥. Saiu com K♦, o adversário empatou com K♣; abrindo a 2ª, o Mestre jogou o 6♥ (tabela: Q 75%, 6 18%, pedir 7%). Sair com a menor é dominado: o que perde para o 6 perde para o Q.
+
+**Mudança:** `e2` 1: 1ª vaza empatada e o Mestre abre a 2ª com duas cartas diferentes: só a mais forte (pedir continua possível). Prova (noite-2): 74,1%, igual à versão 9.
+
+Versão do Mestre: 10 (`ANTES[9] = { e2: 0 }`). As mesas guardadas refazem sem erro.
