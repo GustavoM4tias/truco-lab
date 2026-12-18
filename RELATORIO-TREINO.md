@@ -372,3 +372,13 @@ Versão do Mestre: 9 (`ANTES[8] = { wb: 1, om: 0.06 }`). As 240 mesas guardadas 
 **Mudança:** `e2` 1: 1ª vaza empatada e o Mestre abre a 2ª com duas cartas diferentes: só a mais forte (pedir continua possível). Prova (noite-2): 74,1%, igual à versão 9.
 
 Versão do Mestre: 10 (`ANTES[9] = { e2: 0 }`). As mesas guardadas refazem sem erro.
+
+## Décima rodada: balanço do histórico e entrega da 2ª vaza (18/12/2026)
+
+**Balanço contra gente:** 129 partidas terminadas, 79 vitórias (61%; margem 53–70%). Por versão: 1–7: 30/53; 8: 31/46; 9: 4/5; 10: 14/25 (cartas mais fracas na 10: força média 45% contra 50% na 8). Saldo por situação em 1.704 mãos: Mestre pede +529; adversário pede −225 (corre em 62%; só pagando ganha 37/121); sem aposta +53; onze +1; ferro +3. Mão de ferro: 41 jogadas conferidas na conta exata, nenhuma errada.
+
+**Caso achado na conferência:** versão 10, 8 × 4, vira 6♦, 1ª perdida, adversário sai com Q♦, Mestre com 6♥ A♦ jogou o 6 (mão perdida na hora; o Ás levava para a 3ª, 21%).
+
+**Mudança:** `g2` 1: respondendo, se alguma carta mantém a mão viva, a que perde a mão na hora fica de fora. Prova (noite-2): 74,8% (versão 10: 74,1%).
+
+Versão do Mestre: 11 (`ANTES[10] = { g2: 0 }`). As mesas guardadas refazem sem erro. Combinado: congelar a 11 por ~100 partidas antes de novo ajuste.
