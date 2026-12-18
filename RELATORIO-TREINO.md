@@ -350,3 +350,17 @@ Versão do Mestre: 8 (`ANTES[7] = { d2: 0 }`). As 179 mesas guardadas refazem se
 **Testado e não adotado (noite-2, base 75,1%):** `fa` 0,5 → 74,9%; `fB` 0,85 → 74,7%. Não medido: `sp` 1,65.
 
 **Próximo passo sugerido:** varrer a tabela atrás de jogadas dominadas (carta maior gasta sem necessidade), como a da sexta rodada. Sem mudança no Mestre: versão 8.
+
+## Oitava rodada: versão 9, pedida para teste contra gente (18/12/2026)
+
+**Dados.** 240 mesas. Versão 8: 31 vitórias em 46 partidas terminadas (28 novas na madrugada: 17).
+
+**Reais, todas as versões.** Mão de onze jogada: 50–55% 2 de 3; 55–60% 1 de 8; 60–70% 3 de 5; 70%+ 26 de 31. Pagar truco: <50% 5 de 25 (−48); 50–60% 4 de 12 (−9); 60–70% 8 de 18 (−3); 70–80% 15 de 22 (+45); 80%+ 39 de 66 (+87). Pedido com menos de 30% e mão viva: 66, correram de 34, saldo −65.
+
+**Mudanças (pedido do Gustavo: testar mesmo com queda na prova):** `om` 0,06 → 0,10 (mão de onze só com 10 pontos de folga sobre a conta do placar); `wb` 0,5 (metade dos pedidos com menos de 30% e mão viva). Pagar truco: sem mudança (`sp` 2,0 testado: 75,0%).
+
+**Prova (noite-2):** 75,1% → 74,1% (`om` 0,10 sozinho: 74,9%). A queda vem dos adversários simulados, que correm mais do que as pessoas; a decisão é medir contra gente.
+
+Mínimo da conta do placar para jogar a mão de onze, por pontos do adversário (antes da folga): 0–6: 47–51%; 7: 45%; 8: 42%; 9: 64%; 10: 50%.
+
+Versão do Mestre: 9 (`ANTES[8] = { wb: 1, om: 0.06 }`). As 240 mesas guardadas refazem sem erro.
