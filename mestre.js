@@ -178,7 +178,9 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8, v1: 0.02, v0: 1, fB: 0.7, om: 0.10, d2: 1, wb: 0.5, e2: 1, g2: 1 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8, v1: 0.02, v0: 1, fB: 0.7, om: 0.02, d2: 1, wb: 0.5, e2: 1, g2: 1, oe: 1, pe: 0, wt: 0.30, l1: 0.08, g1: 0, pk: 0.65, pq: 1.8, c1: 0 };
+  /* 19/12/2026, versão 12 (laudo das 58 partidas da v11): oe (mão de onze pela conta de cartas; o estimador antigo errava ~8 pontos conforme quem abre) com om 0,02;
+   * pk (truco com 65%+ na conta de cartas não se corre); l1 (abrindo a 1ª vaza, fica de fora a carta 8+ pontos abaixo da melhor na conta). */
   /* 17/12/2026, das mesas da API: k5 1,6→4 e w2 6→3 (paga mais cedo quem pede truco toda hora), sf (não paga sem chance),
    * xb (não aumenta em cima do pedido dele com a mão morta).
    * 17/12/2026, 2ª rodada, de 393 mãos reais: sp (truco de quem pede pouco é de verdade: só paga com chance >= 1,8x a mínima) e qHi 1,25→1,4.
@@ -187,7 +189,7 @@
    * 17/12/2026, 4ª rodada (566 mãos reais): fB 0,7 (pedido com mão fraca, mas não perdida: de 45, o adversário pagou 21 e o Mestre ganhou 1).
    * 17/12/2026, 5ª rodada: om 0,06 (mão de onze: só joga com 6 pontos de chance acima do mínimo da conta).
    * ANTES[n] = valores da versão n do Mestre, para refazer mesas criadas com ela (mesa.js, campo mv). */
-  const ANTES = { 1: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 2: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 3: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v1: 0, v0: 0 }, 4: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v0: 0 }, 5: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4 }, 6: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0 }, 7: { g2: 0, e2: 0, wb: 1, d2: 0, om: 0.06 }, 8: { g2: 0, e2: 0, wb: 1, om: 0.06 }, 9: { g2: 0, e2: 0 }, 10: { g2: 0 } }, VERSAO = 11;
+  const ANTES = { 1: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 2: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 3: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v1: 0, v0: 0 }, 4: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v0: 0 }, 5: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4 }, 6: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0 }, 7: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0.06 }, 8: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, om: 0.06 }, 9: { oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0, e2: 0 }, 10: { oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0 } , 11: { oe: 0, pk: 0, l1: 0, om: 0.10 } }, VERSAO = 12;
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -326,6 +328,47 @@
       return n ? (r1 === me ? Math.max(a0, a1) : t) / n : 0;
     });
   }
+
+  /* ---------- conta de cartas (candidato, 18/12/2026) ----------
+   * Chance de ganhar a mão só nas cartas: todas as mãos que o adversário ainda pode ter, os dois lados jogando o melhor
+   * de cartas abertas. Medida em 3.000 mãos de onze simuladas: acerta dos dois lados da mesa; o estimador antigo
+   * (quem abre joga a maior) dá ~8 pontos a menos quando o Mestre abre e ~7 a mais quando o adversário abre. */
+  const BIN = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]];
+  function conta(view) {
+    const me = view.me, mr = view.manilha, known = new Set([view.vira.id]);
+    view.hand.forEach(c => known.add(c.id));
+    view.rounds.forEach(r => r.plays.forEach(pl => pl && pl.c && known.add(pl.c.id)));
+    const cnt = {}; for (const c of makeDeck()) if (!known.has(c.id)) { const z = s14(c, mr); cnt[z] = (cnt[z] || 0) + 1; }
+    const U = Object.keys(cnt).map(Number).sort((a, b) => a - b);
+    const cur = view.rounds[view.roundIdx], ps = pl => !pl ? null : pl.cov ? -1 : s14(pl.c, mr);
+    const res0 = view.results.map(x => x === 't' ? 't' : x === me ? 0 : 1), lead0 = cur.leader === me ? 0 : 1, cm0 = ps(cur.plays[me]), co0 = ps(cur.plays[1 - me]);
+    const ord = view.hand.map((c, i) => ({ x: s14(c, mr), i })).sort((a, b) => a.x - b.x), my0 = ord.map(o => o.x), k = view.oppCount;
+    const fim = res => { const z = resolveResults(res); return !z.done ? -1 : z.winner === 0 ? 1 : z.winner === 1 ? 0 : 0.5; };
+    const w = (a, b) => a > b ? 0 : b > a ? 1 : 't';
+    const mm = (my, op, res, lead, cm, co) => {
+      if (cm !== null && co !== null) {
+        const r = w(cm, co), res2 = res.concat([r]), f = fim(res2);
+        if (f >= 0) return f;
+        if (!my.length || !op.length) return 0.5;
+        return mm(my, op, res2, r === 't' ? lead : r, null, null);
+      }
+      if ((lead === 0 && cm === null) || (lead === 1 && co !== null)) { let b = -1; for (let i = 0; i < my.length; i++) { if (i && my[i] === my[i - 1]) continue; const v = mm(my.filter((_, j) => j !== i), op, res, lead, my[i], co); if (v > b) b = v; } return b; }
+      let b = 2; for (let i = 0; i < op.length; i++) { if (i && op[i] === op[i - 1]) continue; const v = mm(my, op.filter((_, j) => j !== i), res, lead, cm, op[i]); if (v < b) b = v; } return b;
+    };
+    const minhaVez = cm0 === null && (lead0 === 0 || co0 !== null) && my0.length > 0;
+    let n = 0, tot = 0; const por = my0.map(() => 0), c = [];
+    const rec = (ui, d, q) => {
+      if (d === k) { const op = c.slice(0, k); n += q;
+        if (minhaVez) { let b = -1; for (let i = 0; i < my0.length; i++) { const v = mm(my0.filter((_, j) => j !== i), op, res0, lead0, my0[i], co0); por[i] += q * v; if (v > b) b = v; } tot += q * b; }
+        else tot += q * mm(my0, op, res0, lead0, cm0, co0);
+        return; }
+      if (ui >= U.length) return;
+      for (let m = Math.min(cnt[U[ui]], k - d); m >= 0; m--) { for (let j = 0; j < m; j++) c[d + j] = U[ui]; rec(ui + 1, d + m, q * BIN[cnt[U[ui]]][m]); }
+    };
+    rec(0, 0, 1);
+    return { p: n ? tot / n : 0, porCarta: minhaVez ? ord.map((o, i) => ({ i: o.i, p: por[i] / n })) : null };
+  }
+  const estW = (view, rng) => TILT.pe ? (view._ct !== undefined ? view._ct : (view._ct = conta(view).p)) : B.estimate(view, rng, 120).win;
   function decideCore(view, rng, mem) {
     ensureTable();
     const has = t => view.legal.some(x => x.type === t);
@@ -333,7 +376,7 @@
     if (view.phase === 'reveal') return { type: 'hide' };          // não dá informação de graça
     if (view.phase === 'onze') {
       // Jogar: ganhando fecha a partida; perdendo dá 3. Correr dá 1. Limiares pela conta da partida.
-      const p = B.estimate(view, rng, 400).win, s = view.score[opp];
+      const p = TILT.oe ? conta(view).p : B.estimate(view, rng, 400).win, s = view.score[opp];
       const lose = wq(11, s + 3), th = (TILT.eq && view.target === 12) ? (wq(11, s + 1) - lose) / (1 - lose) : (s >= 10 ? 0.50 : s === 9 ? 0.62 : 0.45);
       return { type: p >= th + TILT.om ? 'go' : 'fold' };             // om: folga pedida além da conta (mãos reais jogadas com 50-70% ganharam metade)
     }
@@ -377,6 +420,7 @@
         stats.certeza++;
         const pagar = () => { if (mem) mem.pubCall = { hand: view.handNo, score: view.score[me] }; return { type: 'accept' }; };
         if (runLosesMatch) return pagar();
+        if (TILT.pk && view.pending.level === 3 && pw >= Math.max(TILT.pk, need * TILT.pq)) return pagar(); // candidato pk, com a minha carta na mesa
         if (!TILT.pm) return post > need ? pagar() : { type: 'run' };
         // Regra mista: correr sempre que a conta não fecha deixa qualquer blefe dar lucro. Pago numa frequência
         // em torno da que tira o lucro do blefe (2V/(L+V)), mais com carta forte na mesa, menos com fraca,
@@ -397,7 +441,7 @@
       if (mem && mem.hands >= 3) { // ele pede pouco ou muito?
         const q = ((mem.oppRaises + TILT.rho0 * TILT.w2) / (mem.hands + TILT.w2)) / TILT.rho0;
         if (q < TILT.qLo || q > TILT.qHi) {
-          const p = B.estimate(view, rng, 120).win;
+          const p = estW(view, rng);
           prr = [pr[0], pr[1], pr[2], pr[3], pr[4]];
           if (q < TILT.qLo && p < TILT.pT) { const m = Math.min(1, (TILT.qLo - q) / TILT.qLo * TILT.k4) * prr[0]; prr[0] -= m; prr[1] += m; }
           else if (q > TILT.qHi && p > 0.30) { const m = Math.min(1, (q - TILT.qHi) * TILT.k5) * prr[1]; prr[1] -= m; prr[0] += m; }
@@ -406,20 +450,25 @@
       // placar: pagar fica mais caro (ou mais barato) do que a conta de pontos diz?
       const pn = payNeed(view, view.value, view.pending.level), dq = pn.need - pn.lin;
       if (Math.abs(dq) > 0.03) {
-        const p = B.estimate(view, rng, 120).win;
+        const p = estW(view, rng);
         prr = [prr[0], prr[1], prr[2], prr[3], prr[4]];
         if (dq > 0 && p < pn.need + 0.15) { const acc = prr[0] + prr[4], k = Math.min(1, TILT.lam * dq); prr[1] += acc * k; prr[0] *= 1 - k; prr[4] *= 1 - k; }
         else if (dq < 0 && p > pn.need) { const mv = Math.min(1, TILT.lam * -dq) * prr[1]; prr[1] -= mv; prr[0] += mv; }
       }
       // piso de bom senso: sem chance nem contra cartas ao acaso, pagar é só dar pontos (a tabela erra em situações raras)
       if (TILT.sf && !runLosesMatch && prr[0] > 0) {
-        const p = B.estimate(view, rng, 120).win;
+        const p = estW(view, rng);
         if (p < pn.need * TILT.sf) { prr = [0, prr[1] + prr[0], prr[2], prr[3], prr[4]]; }
       }
       // truco de quem NÃO pede toda hora costuma ser de verdade (mesas até 17/12/2026: 14 pagamentos com menos de 50% de chance, 13 perdidos)
       if (TILT.sp && !runLosesMatch && prr[0] > 0) {
         const qv = mem && mem.hands >= 3 ? ((mem.oppRaises + TILT.rho0 * TILT.w2) / (mem.hands + TILT.w2)) / TILT.rho0 : 1;
-        if (qv <= TILT.qHi && B.estimate(view, rng, 120).win < pn.need * TILT.sp) { prr = [0, prr[1] + prr[0], prr[2], prr[3], prr[4]]; }
+        if (qv <= TILT.qHi && estW(view, rng) < pn.need * TILT.sp) { prr = [0, prr[1] + prr[0], prr[2], prr[3], prr[4]]; }
+      }
+      // candidato pk: truco com a conta de cartas boa não se corre (mesas reais: pagando com 65%+ o Mestre ganhou 59%; com 50-65%, 38%)
+      if (TILT.pk && view.pending.level === 3 && !runLosesMatch && prr[1] > 0) {
+        const c = conta(view).p;
+        if (c >= Math.max(TILT.pk, pn.need * TILT.pq)) prr = [prr[0] + prr[1], 0, prr[2], prr[3], prr[4]];
       }
       let a = pick(prr, [1, 1, 0, 0, canR ? 1 : 0], rng);
       if (a < 0) a = 0;
@@ -446,10 +495,34 @@
     if (os !== -2) for (let k = 1; k < en.hand.length; k++) if (en.hand[k].s < os) legal[k] = 0;
     if (os === -2 || en.hand[0].s >= os) legal[3] = 0;
     // 1ª vaza: se dá para ganhar e o resto da mão é fraco, entregar a primeira nunca compensa
-    if (TILT.fv && os >= 0 && view.roundIdx === 0 && en.hand.length === 3 && en.hand[2].s > os && en.hand[1].s < TILT.fv)
+    if (TILT.fv && !TILT.c1 && os >= 0 && view.roundIdx === 0 && en.hand.length === 3 && en.hand[2].s > os && en.hand[1].s < TILT.fv)
       for (let k = 0; k < 3; k++) if (en.hand[k].s <= os) legal[k] = 0;
+    // candidato g1: 1ª vaza respondendo, podendo ganhar: não entrega a primeira (o peso vai para a menor carta que ganha)
+    if (TILT.g1 && os >= 0 && view.roundIdx === 0 && en.hand.length === 3 && en.hand[2].s > os) {
+      const p2 = [pr[0], pr[1], pr[2], pr[3], pr[4]]; let mov = 0, kw = -1;
+      for (let k = 0; k < 3; k++) { if (en.hand[k].s <= os) { if (legal[k]) { mov += p2[k]; p2[k] = 0; legal[k] = 0; } } else if (kw < 0) kw = k; }
+      for (let k = kw + 1; k < 3; k++) if (!legal[k] && en.hand[k].s > os && (k === 0 || en.hand[k].s !== en.hand[k - 1].s)) legal[k] = 1;
+      legal[kw] = 1; p2[kw] += mov; pr = p2;
+    }
+    // candidato l1: abrindo a 1ª vaza em mão normal, fica de fora a carta que a conta de cartas põe l1 abaixo da melhor
+    if (TILT.l1 && os === -2 && view.roundIdx === 0 && en.hand.length === 3 && view.kind === 'normal') {
+      const pc = conta(view).porCarta, val = k => { const c = pc.find(x => x.i === en.hand[k].i); return c ? c.p : 0; };
+      let bk = -1; for (let k = 0; k < 3; k++) if (legal[k] && (bk < 0 || val(k) > val(bk))) bk = k;
+      if (bk >= 0) { const p2 = [pr[0], pr[1], pr[2], pr[3], pr[4]]; let mov = 0;
+        for (let k = 0; k < 3; k++) if (legal[k] && val(k) < val(bk) - TILT.l1) { legal[k] = 0; mov += p2[k]; p2[k] = 0; }
+        p2[bk] += mov; pr = p2; }
+    }
     // 1ª vaza, respondendo: fica de fora a carta que deixa a mão claramente pior na conta exata das cartas
-    if (TILT.v1 && os >= 0 && view.roundIdx === 0 && en.hand.length === 3) {
+    // candidato c1: 1ª vaza respondendo em mão normal: vale a conta de cartas (no lugar de fv e v1). Fica de fora a carta c1 abaixo da melhor.
+    if (TILT.c1 && os >= 0 && view.roundIdx === 0 && en.hand.length === 3 && view.kind === 'normal') {
+      const pc = conta(view).porCarta, val = k => { const c = pc.find(x => x.i === en.hand[k].i); return c ? c.p : 0; };
+      let bk = 0; for (let k = 1; k < 3; k++) if (val(k) > val(bk)) bk = k;
+      const p2 = [pr[0], pr[1], pr[2], pr[3], pr[4]]; let mov = 0;
+      for (let k = 0; k < 3; k++) if (k !== bk && legal[k] && val(k) < val(bk) - TILT.c1) { legal[k] = 0; mov += p2[k]; p2[k] = 0; }
+      if (!legal[bk]) { let j = bk; while (j > 0 && en.hand[j - 1].s === en.hand[bk].s) j--; bk = j; legal[bk] = 1; }
+      p2[bk] += mov; pr = p2;
+    }
+    if (TILT.v1 && !(TILT.c1 && view.kind === 'normal') && os >= 0 && view.roundIdx === 0 && en.hand.length === 3) {
       const pv = vaza1(view, en, os), best = Math.max(pv[0], pv[1], pv[2]);
       const mg = TILT.v0 && view.kind !== 'normal' ? 1e-9 : TILT.v1;   // mão sem aposta (onze, ferro): não existe armadilha, só a melhor carta
       let mov = 0, bk = -1; const p2 = [pr[0], pr[1], pr[2], pr[3], pr[4]];
@@ -480,7 +553,7 @@
       let tot = 0; for (let i = 0; i < NA; i++) if (legal[i]) tot += pr[i];
       const r = tot > 0 ? pr[4] / tot : 0;
       let r2 = r, pe = -1;
-      const est = () => pe >= 0 ? pe : (pe = B.estimate(view, rng, 120).win);
+      const est = () => pe >= 0 ? pe : (pe = estW(view, rng));
       // leitura do adversário: ele paga quase tudo? então menos blefe e mais pedido com mão forte
       if (mem && view.value === 1 && (mem.R + mem.A) >= 1) {
         const f = fCorre(mem, view);
@@ -488,7 +561,7 @@
         else if (f < 0.4) { if (est() < 0.45) r2 = r2 * Math.pow(f / 0.4, TILT.k2); else if (est() >= 0.6) r2 = r2 + (1 - r2) * TILT.k3 * (0.4 - f) / 0.4; }
       }
       // pedido com mão fraca que ainda pode ganhar: contra gente rendeu -1 ponto por pedido (66 pedidos até 18/12/2026, correram de 34)
-      if (TILT.wb < 1 && r2 > 0 && !cert.lose && est() < 0.30) r2 *= TILT.wb;
+      if (TILT.wb < 1 && r2 > 0 && !cert.lose && est() < TILT.wt) r2 *= TILT.wb;
       // placar: quanto ganho a mais se pedir e ganhar, contra quanto perco a mais se pedir e perder
       if (TILT.eq && view.target === 12 && r2 > 0) {
         const a = view.score[me], b = view.score[opp], V = view.value, L = E.nextLevel(V);
@@ -547,7 +620,7 @@
   };
   if (B.register) B.register(PROFILE);
 
-  const api = { TILT, ANTES, VERSAO, vaza1, wq, newMem, CONT, contadores, juntar, perfilDoRegistro, setPrior: p => { PRIOR = p || null; }, ultimaMem: () => ULT, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
+  const api = { conta, TILT, ANTES, VERSAO, vaza1, wq, newMem, CONT, contadores, juntar, perfilDoRegistro, setPrior: p => { PRIOR = p || null; }, ultimaMem: () => ULT, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
     tableSize: () => { ensureTable(); return KEYS ? KEYS.length : 0; } };
   if (NODE) module.exports = api; else root.TrucoMestre = api;
 })(typeof window !== 'undefined' ? window : globalThis);
