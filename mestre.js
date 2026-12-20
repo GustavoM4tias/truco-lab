@@ -178,9 +178,12 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8, v1: 0.02, v0: 1, fB: 0.7, om: 0.02, d2: 1, wb: 0.5, e2: 1, g2: 1, oe: 1, pe: 0, wt: 0.30, l1: 0.08, g1: 0, pk: 0.65, pq: 1.8, c1: 0 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8, v1: 0.02, v0: 1, fB: 0.7, om: 0.02, d2: 1, wb: 0.5, e2: 1, g2: 1, oe: 1, pe: 0, wt: 0.30, l1: 0.08, g1: 0, pk: 0.65, pq: 1.8, c1: 0, dc: 1, r6: 0.8, rb: 0.5, rl: 0.35, pu: 0 };
   /* 19/12/2026, versão 12 (laudo das 58 partidas da v11): oe (mão de onze pela conta de cartas; o estimador antigo errava ~8 pontos conforme quem abre) com om 0,02;
    * pk (truco com 65%+ na conta de cartas não se corre); l1 (abrindo a 1ª vaza, fica de fora a carta 8+ pontos abaixo da melhor na conta). */
+  /* 20/12/2026, versão 13 (laudo das 206 partidas da v12): r6 (só aumenta para 6+ com 80% na conta de cartas: em 32 aumentos sem isso, 1 corrida);
+   * rb/rl (truco com mão fraca só respondendo a 1ª vaza ou com a mão perdida na última carta); pu 0 (última carta na mesa: volta a regra mista de pagar);
+   * dc (carta coberta se ganha com a menor carta). */
   /* 17/12/2026, das mesas da API: k5 1,6→4 e w2 6→3 (paga mais cedo quem pede truco toda hora), sf (não paga sem chance),
    * xb (não aumenta em cima do pedido dele com a mão morta).
    * 17/12/2026, 2ª rodada, de 393 mãos reais: sp (truco de quem pede pouco é de verdade: só paga com chance >= 1,8x a mínima) e qHi 1,25→1,4.
@@ -189,7 +192,7 @@
    * 17/12/2026, 4ª rodada (566 mãos reais): fB 0,7 (pedido com mão fraca, mas não perdida: de 45, o adversário pagou 21 e o Mestre ganhou 1).
    * 17/12/2026, 5ª rodada: om 0,06 (mão de onze: só joga com 6 pontos de chance acima do mínimo da conta).
    * ANTES[n] = valores da versão n do Mestre, para refazer mesas criadas com ela (mesa.js, campo mv). */
-  const ANTES = { 1: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 2: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 3: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v1: 0, v0: 0 }, 4: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v0: 0 }, 5: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4 }, 6: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0 }, 7: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0.06 }, 8: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, om: 0.06 }, 9: { oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0, e2: 0 }, 10: { oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0 } , 11: { oe: 0, pk: 0, l1: 0, om: 0.10 } }, VERSAO = 12;
+  const ANTES = { 1: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 2: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 3: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v1: 0, v0: 0 }, 4: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v0: 0 }, 5: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4 }, 6: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0 }, 7: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0.06 }, 8: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, om: 0.06 }, 9: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0, e2: 0 }, 10: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0 } , 11: { dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, om: 0.10 }, 12: { dc: 0, r6: 0, rb: 0, pu: 1 } }, VERSAO = 13;
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -420,7 +423,7 @@
         stats.certeza++;
         const pagar = () => { if (mem) mem.pubCall = { hand: view.handNo, score: view.score[me] }; return { type: 'accept' }; };
         if (runLosesMatch) return pagar();
-        if (TILT.pk && view.pending.level === 3 && pw >= Math.max(TILT.pk, need * TILT.pq)) return pagar(); // candidato pk, com a minha carta na mesa
+        if (TILT.pk && TILT.pu && view.pending.level === 3 && pw >= Math.max(TILT.pk, need * TILT.pq)) return pagar(); // pk com a minha carta na mesa: só na v12 (pu). Nas 206 partidas da v12 só 18% desses pedidos eram blefe
         if (!TILT.pm) return post > need ? pagar() : { type: 'run' };
         // Regra mista: correr sempre que a conta não fecha deixa qualquer blefe dar lucro. Pago numa frequência
         // em torno da que tira o lucro do blefe (2V/(L+V)), mais com carta forte na mesa, menos com fraca,
@@ -530,7 +533,8 @@
       if (bk >= 0 && mov > 0) { p2[bk] += mov; pr = p2; }                 // o peso da carta retirada vai para a melhor que ficou
     }
     // 2ª vaza, respondendo, com as duas cartas ganhando da dele: ganha com a menor e guarda a maior para a 3ª (17/12/2026)
-    if (TILT.d2 && os >= 0 && en.hand.length === 2 && en.hand[0].s > os && en.hand[1].s > en.hand[0].s && legal[1]) {
+    // dc: vale também quando a carta dele está coberta (qualquer carta ganha de coberta) (19/12/2026)
+    if (TILT.d2 && (os >= 0 || (TILT.dc && os === -1)) && en.hand.length === 2 && en.hand[0].s > os && en.hand[1].s > en.hand[0].s && legal[1]) {
       const p2 = [pr[0], pr[1], pr[2], pr[3], pr[4]]; p2[0] += p2[1]; p2[1] = 0; legal[1] = 0; pr = p2;
     }
     // 1ª vaza empatou e eu abro a 2ª: quem fizer a maior leva a mão, então só a carta mais forte (18/12/2026)
@@ -598,6 +602,17 @@
       }
       // (vale também depois do piso de blefe acima) aumentar em cima do pedido DELE com a mão morta: quem pediu quase nunca corre do próprio pedido
       if (TILT.xb < 1 && r2 > 0 && view.lastRaiser === opp && est() < 0.15) r2 *= TILT.xb;
+      // v13 (206 partidas reais da v12, conferido nas 407): gente que já pagou ou pediu não corre do aumento (0 corridas em 28 aumentos sem mão forte),
+      // e corre pouco do truco pedido tarde com mão fraca (2ª vaza respondendo 36%, abrindo a 3ª 45%). Ficam os blefes que rendem:
+      // respondendo a 1ª vaza (correm de 69%) e com a mão já perdida na última carta (62%).
+      if (r2 > 0 && !cert.win) {
+        const ctp = () => view._cp !== undefined ? view._cp : (view._cp = conta(view).p);
+        if (TILT.r6 && view.value >= 3) { if (ctp() < TILT.r6) r2 = 0; }
+        else if (TILT.rb && view.value === 1 && !cert.lose && view.roundIdx >= 1) {
+          const c = ctp();
+          if (view.roundIdx === 2 ? c < TILT.rb : os !== -2 ? c < TILT.rb : c < TILT.rl) r2 = 0;
+        }
+      }
       if (r2 !== r && tot > 0) {
         prt = [0, 0, 0, 0, 0];
         const rest = tot - pr[4];
