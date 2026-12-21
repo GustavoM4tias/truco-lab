@@ -410,3 +410,9 @@ Versão do Mestre: 11 (`ANTES[10] = { g2: 0 }`). As mesas guardadas refazem sem 
 Na conferência da 15, mão de ferro com J♦ (manilha), A♦ e Q♠ contra 2♠ aberto: a conta dava 80,8% ganhando com a manilha e 80,6% entregando, e o desempate (menor carta dentro de 1,5 ponto) entregava a vaza. Na 16 (`cg` 1), com chance praticamente igual entre ganhar e entregar, o Mestre ganha com a menor carta que ganha; vale em qualquer mão, inclusive a de ferro. A vantagem de quem faz a 1ª no empate já entra na conta de cada carta. Quando a conta dá diferença clara ele ainda entrega: com 3, 7 e 5 contra um Ás aberto, jogar o 5 dá 47% e ganhar com o 3 dá 41% (sobrariam 7 e 5 para fazer mais uma vaza).
 
 Conferências: simulação 76,0% em 8.000 partidas, 0 erros de lógica; 777 mesas guardadas (12 da versão 15) refazem idênticas (`ANTES[15]` com `cg` 0).
+
+## Versão 17: o que acontece quando pagam o truco do Mestre (21/12/2026)
+
+Na 16 o Mestre pedia truco com mão média e ruim (8 pedidos em 11 mãos numa partida perdida de 16 a 6). Conferência nos 1.876 pedidos do histórico: a previsão de corrida batia (68→67%, 63→66%, 66→60%, 69→70%), mas a chance de ganhar quando pagam estava alta demais: 24→6% (mão de 30 a 50%), 44→20% (50 a 70%), 71→58% (70 a 90%), 96→92% (90%+). Quem paga tem mão mais forte do que o modelo supunha e parte aumenta para 6.
+
+`ml/aprender.js` passou a medir esse resultado (629 pedidos pagos, em pontos, já com o aumento dele): número `calP`, usado com `cp` 1. Nas situações do histórico os pedidos caem de 6.250 para 3.422 (o antigo pedia 1.876); com mão de 30 a 90% pede em 6 a 14% das vezes (antes 37 a 64%). Simulação 76,7% em 8.000 partidas, 0 erros de lógica; 794 mesas guardadas (17 da versão 16) refazem idênticas. `--aplicar` agora grava sempre o conjunto inteiro de números.

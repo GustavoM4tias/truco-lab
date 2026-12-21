@@ -45,7 +45,7 @@ O Mestre melhora por **aprendizado sobre as partidas reais**, não por correçã
 - Versão nova só substitui a atual com evidência: avaliação em partidas que não entraram no ajuste e comparação lado a lado no mesmo período.
 - Decisão com lógica do jogo: cartas, placar, quem fez a primeira, adversário e contexto da partida, sem sorteio em jogada clara.
 
-Estado em 21/12/2026: versão 16 no ar (travada; a 15 com o desempate a favor de ganhar a vaza): `plataforma/mestre-conta.js` decide por conta (mãos possíveis do adversário com peso, chance de cada carta, valor pelo placar, escolha fixa), com números medidos nas mesas reais; liga por `TILT.ct` em `mestre.js`. Simulação: 75,9% contra 76,4% da 14. Os números dela saem de `node ml/aprender.js`.
+Estado em 21/12/2026: versão 17 no ar (a 15 com o desempate a favor de ganhar a vaza e o resultado real de quando pagam o truco dele): `plataforma/mestre-conta.js` decide por conta (mãos possíveis do adversário com peso, chance de cada carta, valor pelo placar, escolha fixa), com números medidos nas mesas reais; liga por `TILT.ct` em `mestre.js`. Simulação: 75,9% contra 76,4% da 14. Os números dela saem de `node ml/aprender.js`.
 
 **Ciclo combinado com o Gustavo (21/12/2026): travar, coletar, reanalisar.** A versão fica travada enquanto as partidas são jogadas. Quando ele pedir nova análise: `node ml/aprender.js --baixar` (relê todo o histórico, recalcula os números e mostra previsto x real; não altera o Mestre). Se os números novos forem melhores e ele aprovar: `node ml/aprender.js --aplicar`, subir `VERSAO` em `mestre.js` com `ANTES[versão anterior]` guardando os números antigos de `mestre-conta.js`, conferir que as mesas guardadas refazem iguais e publicar.
 

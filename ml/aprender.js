@@ -22,7 +22,7 @@ const ARQ = path.join(__dirname, '..', 'dados', 'mesas-estado.json'), SAIDA = pa
     fs.writeFileSync(ARQ, JSON.stringify(rows.map(r => r.estado)));
   }
   const mesas = JSON.parse(fs.readFileSync(ARQ, 'utf8')).filter(s => s.maos && s.maos.length && !/^teste/i.test(s.apelido || ''));
-  const ATUAL = JSON.parse(JSON.stringify(CT.P)), ctx = { wq: M.wq, nextLevel: E.nextLevel }, snap = v => JSON.parse(JSON.stringify(v));
+  const ATUAL = JSON.parse(JSON.stringify(CT.P)), ctx = { wq: M.wq, nextLevel: E.nextLevel, cg: 1, cp: 1 }, snap = v => JSON.parse(JSON.stringify(v));
 
   /* ---- 1. refaz todas as mesas e guarda as situações que ensinam alguma coisa ---- */
   const orig = M.decide; let cur;
@@ -45,7 +45,7 @@ const ARQ = path.join(__dirname, '..', 'dados', 'mesas-estado.json'), SAIDA = pa
       else {
         const L = E.nextLevel(d.view.value), i = h.events.findIndex(e => e.t === 'raise' && e.p === 1 && e.level === L); if (i < 0 || !h.events[i + 1]) continue;
         const nx = h.events[i + 1], fold = nx.t === 'run' && nx.p === 0 ? 1 : 0;
-        PEDIDO.push({ view: d.view, mem: d.mem, fold, win, mostrou: !fold && h.how === 'cards' && h.value === L, V: d.view.value, ri: d.view.roundIdx, resp: !!d.view.rounds[d.view.roundIdx].plays[1 - d.view.me] });
+        PEDIDO.push({ view: d.view, mem: d.mem, fold, win, net: (h.winner === 1 ? 1 : -1) * h.value, mostrou: !fold && h.how === 'cards' && h.value === L, V: d.view.value, ri: d.view.roundIdx, resp: !!d.view.rounds[d.view.roundIdx].plays[1 - d.view.me] });
       }
     }
   }
@@ -108,6 +108,19 @@ const ARQ = path.join(__dirname, '..', 'dados', 'mesas-estado.json'), SAIDA = pa
   console.log(`\n== o Mestre pede truco (${ped1.length}): ele correu em ${(100 * NOVO.foldBase).toFixed(0)}% · aumentos para 6+ (${alto.length}): correu em ${(100 * alto.filter(c => c.fold).length / Math.max(1, alto.length)).toFixed(0)}%`);
   console.log('por situação [vaza, a=abrindo r=respondendo, força 0/1/2]: ' + Object.keys(NOVO.foldObs).map(k => `${k}: ${(100 * NOVO.foldObs[k][1]).toFixed(0)}% (n${NOVO.foldObs[k][0]})`).join(' · '));
 
+  /* ---- 4b. quando PAGAM o pedido do Mestre: o que a mão rendeu de fato (em pontos, já com ele aumentando depois) ---- */
+  {
+    const pg = ped1.filter(c => !c.fold); CT.P.calP = null;
+    for (const c of pg) { const i = pp(c); c.p2 = i.pedir ? i.pedir.cru : null; c.q = Math.max(0, Math.min(1, (c.net / 3 + 1) / 2)); }
+    const rows = pg.filter(c => c.p2 != null).sort((a, b) => a.p2 - b.p2), per = Math.max(1, Math.ceil(rows.length / 8)); let B = [];
+    for (let i = 0; i < rows.length; i += per) { const sl = rows.slice(i, i + per); B.push({ x: sl.reduce((s, c) => s + c.p2, 0) / sl.length, y: sl.reduce((s, c) => s + c.q, 0) / sl.length, w: sl.reduce((s, c) => s + c.win, 0) / sl.length, n: sl.length }); }
+    console.log(`\n== pagaram o truco do Mestre (${rows.length}): conta previa → ganhou a mão (rendimento em pontos, 50% = zero a zero)`);
+    console.log(B.map(b => `${(b.x * 100).toFixed(0)}→${(b.w * 100).toFixed(0)}% (${(b.y * 100).toFixed(0)}%, n${b.n})`).join('  '));
+    for (let ch = true; ch;) { ch = false; for (let i = 0; i < B.length - 1; i++) if (B[i].y > B[i + 1].y) { const n = B[i].n + B[i + 1].n; B.splice(i, 2, { x: (B[i].x * B[i].n + B[i + 1].x * B[i + 1].n) / n, y: (B[i].y * B[i].n + B[i + 1].y * B[i + 1].n) / n, n }); ch = true; break; } }
+    NOVO.calP = [[0, 0]].concat(B.filter(b => b.x > 0.01 && b.x < 0.995).map(b => [+b.x.toFixed(3), +b.y.toFixed(3)]), [[1, 1]]);
+    CT.P.calP = NOVO.calP;
+  }
+
   /* ---- 5. conferência: números ATUAIS do Mestre x números NOVOS, nas mesmas situações ---- */
   const confere = (P, nome) => {
     const g = JSON.parse(JSON.stringify(CT.P)); Object.keys(CT.P).forEach(k => delete CT.P[k]); Object.assign(CT.P, JSON.parse(JSON.stringify(P)));
@@ -127,9 +140,9 @@ const ARQ = path.join(__dirname, '..', 'dados', 'mesas-estado.json'), SAIDA = pa
   fs.writeFileSync(SAIDA, JSON.stringify({ quando: new Date().toISOString(), mesas: mesas.length, partidas, vitorias: vit, maos: MAOS.length, situacoes: { pagos: PAGO.length, pedidos: PEDIDO.length }, atual: ATUAL, novo: NOVO, erro: { atual: eA, novo: eN }, mudariam: mud }, null, 1));
   if (process.argv.includes('--aplicar')) {
     const arq = path.join(__dirname, '..', 'plataforma', 'mestre-conta.js'), src = fs.readFileSync(arq, 'utf8'), ap = {};
-    mud.forEach(k => { ap[k] = NOVO[k]; });
+    ['lead1M', 'lead1N', 'giveUp1', 'askEpsT', 'askEps', 'askK', 'calT', 'calN', 'calHi', 'foldBase', 'foldObs', 'calP'].forEach(k => { ap[k] = NOVO[k]; });   // sempre o conjunto inteiro, não só o que mudou
     const novoSrc = src.replace(/\/\*APRENDIDO\*\/[\s\S]*?\/\*FIM\*\//, '/*APRENDIDO*/' + JSON.stringify(Object.assign({ _quando: new Date().toISOString().slice(0, 10), _mesas: mesas.length, _partidas: partidas }, ap)) + '/*FIM*/');
-    if (novoSrc === src && mud.length) throw new Error('bloco APRENDIDO não encontrado');
+    if (!/\/\*APRENDIDO\*\//.test(src)) throw new Error('bloco APRENDIDO não encontrado');
     fs.writeFileSync(arq, novoSrc);
     console.log('números gravados em plataforma/mestre-conta.js: publicar como versão nova do Mestre');
   } else console.log('gravado em dados/derivados/modelo-conta.json (o Mestre não foi alterado)');
