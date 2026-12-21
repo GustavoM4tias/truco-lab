@@ -404,3 +404,9 @@ Versão do Mestre: 11 (`ANTES[10] = { g2: 0 }`). As mesas guardadas refazem sem 
 **Conferências:** simulação 76,2% em 8.000 partidas (versão 14: 76,4% em 16.000), 0 erros de lógica; as 765 mesas guardadas refazem idênticas (`ANTES[1..14]` com `ct` 0); 2 ms por decisão. Contra gente: sem medida ainda.
 
 **Ciclo combinado:** versão travada; quando o Gustavo pedir, `node ml/aprender.js --baixar` relê o histórico e mostra previsto x real; números novos só entram como versão nova, com aprovação dele.
+
+## Versão 16: desempate a favor de ganhar a vaza (21/12/2026)
+
+Na conferência da 15, mão de ferro com J♦ (manilha), A♦ e Q♠ contra 2♠ aberto: a conta dava 80,8% ganhando com a manilha e 80,6% entregando, e o desempate (menor carta dentro de 1,5 ponto) entregava a vaza. Na 16 (`cg` 1), com chance praticamente igual entre ganhar e entregar, o Mestre ganha com a menor carta que ganha; vale em qualquer mão, inclusive a de ferro. A vantagem de quem faz a 1ª no empate já entra na conta de cada carta. Quando a conta dá diferença clara ele ainda entrega: com 3, 7 e 5 contra um Ás aberto, jogar o 5 dá 47% e ganhar com o 3 dá 41% (sobrariam 7 e 5 para fazer mais uma vaza).
+
+Conferências: simulação 76,0% em 8.000 partidas, 0 erros de lógica; 777 mesas guardadas (12 da versão 15) refazem idênticas (`ANTES[15]` com `cg` 0).
