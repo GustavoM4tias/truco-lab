@@ -382,3 +382,13 @@ Versão do Mestre: 10 (`ANTES[9] = { e2: 0 }`). As mesas guardadas refazem sem e
 **Mudança:** `g2` 1: respondendo, se alguma carta mantém a mão viva, a que perde a mão na hora fica de fora. Prova (noite-2): 74,8% (versão 10: 74,1%).
 
 Versão do Mestre: 11 (`ANTES[10] = { g2: 0 }`). As mesas guardadas refazem sem erro. Combinado: congelar a 11 por ~100 partidas antes de novo ajuste.
+
+## Versões 12 e 13 (19 e 20/12/2026) e volta à base da 12 na versão 14 (21/12/2026)
+
+**Versão 12** (`oe`, `pk`, `l1`): 128 de 206 (62%), saldo +2,0 ponto por partida. **Versão 13** (`r6`, `rb`/`rl`, `pu` 0, `dc`): 60 de 117 (51%), saldo +0,8; cartas iguais às da 12 (força média 46%). Diferença com ~6% de chance de ser acaso.
+
+**Leitura por situação (13 contra 12):** renda dos pedidos do Mestre caiu (pago em 18% dos pedidos, antes 26%); partidas por até 3 pontos 8/22 contra 27/47. Os trucos fracos tardios cortados pelo `rb` perdiam mais que não pedir na 12 (−1,24 e −1,78 contra −0,71 e −0,81 por mão), mas sem eles o Mestre passou a ser menos pago com mão boa. Pagar truco com 65–80%: ganha 31%, empata com correr; com a carta do Mestre na mesa ganhava 25% (regra `pk`+`pu` da 12, −70 pontos), o que justifica manter `pu` 0.
+
+**Caso apontado pelo Gustavo (21/12):** 0 × 0, vira 7♥, 3ª vaza, Mestre com Q♥ (copas, 97%) pediu truco, adversário aumentou para 6 e o Mestre correu: a tabela dá 36% de correr nesse nó. Nas mesas reais, pagando 6+ com 80%+ o Mestre ganhou 33 de 48.
+
+**Versão 14:** base da 12 (`r6` 0, `rb` 0) + `dc` + `pu` 0 + `p6` 0,8 (aumento para 6+ com 80%+ na conta de cartas não se corre). `ANTES[13] = { p6: 0, r6: 0.8, rb: 0.5 }`. As 753 mesas guardadas refazem idênticas, mão a mão, com o arquivo novo. A prova simulada não foi rodada: desde a versão 12 passa de 14 minutos.
