@@ -36,6 +36,19 @@ Limite que vale para as três: o Mestre é para treino, estudo e baralho físico
 
 - Memória entre partidas é opção na tela inicial do Jogar, desligada por padrão; cada partida grava o campo `memoria`. Leitura e narração (voz) também é opção, desligada por padrão.
 
+## Método de evolução do Mestre (regra do Gustavo, 21/12/2026)
+
+O Mestre melhora por **aprendizado sobre as partidas reais**, não por correção pontual. As versões 8 a 14 foram regras escritas à mão por cima da tabela do treino; cada uma mexia em outras decisões sem medição, e a 13 caiu para 51% contra 62% da 12.
+
+- Jogada estranha vira caso de teste do modelo, não regra nova.
+- Todo número do Mestre sai de um programa em `ml/` que lê o histórico e pode ser rodado de novo quando o histórico cresce.
+- Versão nova só substitui a atual com evidência: avaliação em partidas que não entraram no ajuste e comparação lado a lado no mesmo período.
+- Decisão com lógica do jogo: cartas, placar, quem fez a primeira, adversário e contexto da partida, sem sorteio em jogada clara.
+
+Estado em 21/12/2026: versão 15 no ar (travada): `plataforma/mestre-conta.js` decide por conta (mãos possíveis do adversário com peso, chance de cada carta, valor pelo placar, escolha fixa), com números medidos nas mesas reais; liga por `TILT.ct` em `mestre.js`. Simulação: 75,9% contra 76,4% da 14. Os números dela saem de `node ml/aprender.js`.
+
+**Ciclo combinado com o Gustavo (21/12/2026): travar, coletar, reanalisar.** A versão fica travada enquanto as partidas são jogadas. Quando ele pedir nova análise: `node ml/aprender.js --baixar` (relê todo o histórico, recalcula os números e mostra previsto x real; não altera o Mestre). Se os números novos forem melhores e ele aprovar: `node ml/aprender.js --aplicar`, subir `VERSAO` em `mestre.js` com `ANTES[versão anterior]` guardando os números antigos de `mestre-conta.js`, conferir que as mesas guardadas refazem iguais e publicar.
+
 ## Rotina de estudo
 - Baixar partidas do site: `node ml/baixar.js` → `dados/partidas-online.jsonl`
 - Auditar: `node ml/auditoria.js <arquivo.jsonl>`

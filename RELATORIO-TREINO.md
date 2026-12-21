@@ -392,3 +392,15 @@ Versão do Mestre: 11 (`ANTES[10] = { g2: 0 }`). As mesas guardadas refazem sem 
 **Caso apontado pelo Gustavo (21/12):** 0 × 0, vira 7♥, 3ª vaza, Mestre com Q♥ (copas, 97%) pediu truco, adversário aumentou para 6 e o Mestre correu: a tabela dá 36% de correr nesse nó. Nas mesas reais, pagando 6+ com 80%+ o Mestre ganhou 33 de 48.
 
 **Versão 14:** base da 12 (`r6` 0, `rb` 0) + `dc` + `pu` 0 + `p6` 0,8 (aumento para 6+ com 80%+ na conta de cartas não se corre). `ANTES[13] = { p6: 0, r6: 0.8, rb: 0.5 }`. As 753 mesas guardadas refazem idênticas, mão a mão, com o arquivo novo. A prova simulada não foi rodada: desde a versão 12 passa de 14 minutos.
+
+## Versão 15: Mestre por conta, sem tabela e sem sorteio (21/12/2026)
+
+**Motivo:** medição em 18.013 decisões reais mostrou o custo do sorteio da tabela: correu 124 vezes onde a tabela dava 60%+ para pagar (0,8 a 2,8 pontos piores por mão que pagando) e jogou carta fora da principal em 14,5% das vezes. Caso do dia: copas (97%) corrido de um aumento para 6. O Gustavo pediu o fim das correções pontuais: o Mestre deve evoluir pelo histórico.
+
+**Motor (`plataforma/mestre-conta.js`, ligado por `ct` 1):** (1) todas as mãos que o adversário pode ter, com peso pelo que ele já fez na mão (carta que abriu, que respondeu, se pediu, se pagou); (2) chance de ganhar a mão para cada carta, com o adversário jogando como gente joga, sem ver as cartas do Mestre; (3) cada desfecho vira chance de partida pela tabela do placar (`WM`); (4) escolha fixa da melhor opção. Certezas e mão de onze continuam como eram. Blefe: no máximo 1 a cada 8 mãos, e para se for pago 2 vezes a mais do que colou. Abrindo a 1ª vaza não pede.
+
+**Números (bloco APRENDIDO, de `node ml/aprender.js` em 619 mesas, 510 partidas):** abre a 1ª com manilha [menor 67%, meio 18%, maior 15%], sem manilha [32%, 16%, 52%]; entrega a 1ª podendo ganhar 29%; chance real ao pagar truco com a carta na mesa ~32% até a conta dar 28%, 43% em 66%, 56% em 82%; sem carta na mesa 26→30%, 47→48%, 59→59%, 71→65%, 82→70%, 92→83%; corre dos pedidos do Mestre em 66% (28% a 83% por situação), dos aumentos para 6+ em 27%.
+
+**Conferências:** simulação 76,2% em 8.000 partidas (versão 14: 76,4% em 16.000), 0 erros de lógica; as 765 mesas guardadas refazem idênticas (`ANTES[1..14]` com `ct` 0); 2 ms por decisão. Contra gente: sem medida ainda.
+
+**Ciclo combinado:** versão travada; quando o Gustavo pedir, `node ml/aprender.js --baixar` relê o histórico e mostra previsto x real; números novos só entram como versão nova, com aprovação dele.
