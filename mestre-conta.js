@@ -244,6 +244,9 @@
     }
     let mx = 0; for (let i = 1; i < n; i++) if (vals[i] > vals[mx]) mx = i;
     let bi = 0; while (vals[bi] < vals[mx] - P.empate) bi++;                       // a menor carta entre as que dão (praticamente) a melhor chance
+    if (ctx.cg && st.co !== null && st.my[bi] <= st.co) {                           // chance igual entre ganhar e entregar a vaza: ganha (com a menor que ganha)
+      for (let i = bi + 1; i < n; i++) if (st.my[i] > st.co && vals[i] >= vals[mx] - P.empate) { bi = i; break; }
+    }
     const pPlay = vals[bi], ePlay = ev(pPlay, V);
     info.cartas = st.ord.map((o, i) => ({ i: o.i, forca: o.x, chance: vals[i] })); info.chance = pPlay; info.jogar = ePlay;
     if (view.canRaise && has('raise')) {
