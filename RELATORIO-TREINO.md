@@ -416,3 +416,11 @@ Conferências: simulação 76,0% em 8.000 partidas, 0 erros de lógica; 777 mesa
 Na 16 o Mestre pedia truco com mão média e ruim (8 pedidos em 11 mãos numa partida perdida de 16 a 6). Conferência nos 1.876 pedidos do histórico: a previsão de corrida batia (68→67%, 63→66%, 66→60%, 69→70%), mas a chance de ganhar quando pagam estava alta demais: 24→6% (mão de 30 a 50%), 44→20% (50 a 70%), 71→58% (70 a 90%), 96→92% (90%+). Quem paga tem mão mais forte do que o modelo supunha e parte aumenta para 6.
 
 `ml/aprender.js` passou a medir esse resultado (629 pedidos pagos, em pontos, já com o aumento dele): número `calP`, usado com `cp` 1. Nas situações do histórico os pedidos caem de 6.250 para 3.422 (o antigo pedia 1.876); com mão de 30 a 90% pede em 6 a 14% das vezes (antes 37 a 64%). Simulação 76,7% em 8.000 partidas, 0 erros de lógica; 794 mesas guardadas (17 da versão 16) refazem idênticas. `--aplicar` agora grava sempre o conjunto inteiro de números.
+
+## Versão 18: volta para as regras da 14 (21/12/2026)
+
+Resultado da 17 em partidas reais: 5 vitórias em 11 (2 em 8 na última bateria). Adversários pediram truco 49 vezes; o Mestre correu 37 e pagou 12, e em 26 das 37 corridas a conta deu o piso de 32% da calibração (trata todo pedido como a média do histórico, não vê que aquele adversário pede muito naquela partida). Correndo, entregou 45 dos 101 pontos deles.
+
+Causa de fundo, do método: as versões 15, 16 e 17 foram conferidas só contra robôs simulados (todas ~76%, igual à 14), que não pedem nem punem como os jogadores reais. Nenhuma versão nova deve ser publicada sem um teste montado com o comportamento real dos adversários (proporções de pedir, pagar, correr e blefar das mesas guardadas) em que ela ganhe da 14.
+
+A pedido do Gustavo, o Mestre voltou para as regras da 14 (tabela + `p6`), publicado como versão 18: `ct` 0 no `TILT`; `ANTES[15] = { ct: 1, cg: 0, cp: 0 }`, `ANTES[16] = { ct: 1, cp: 0 }`, `ANTES[17] = { ct: 1 }`. Conferências: 853 mesas guardadas refazem idênticas (12 da 15, 17 da 16, 59 da 17); as 12 mesas da 14 refeitas com o arquivo original da 14 e com o novo carimbadas como 18 dão o mesmo resultado; 640 partidas simuladas com a mesma semente (`volta-14`) saem iguais, linha a linha, no arquivo original da 14 e no novo. `mestre-conta.js` e `ml/aprender.js` ficam no projeto, sem uso nas mesas novas.
