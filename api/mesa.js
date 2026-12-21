@@ -12,25 +12,39 @@ module.exports = async (req, res) => {
   res.setHeader('access-control-allow-origin', '*');
   res.setHeader('access-control-allow-headers', 'content-type, authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
+  /* Diário da API (tabela mesa_log): toda chamada que muda a mesa e toda chamada que deu erro ou demorou. Serve para achar
+   * quedas: o que chegou, quando, quanto levou e o que respondeu. O diário nunca derruba a resposta. */
+  const t0 = Date.now(); let q = null, mesaId = null;
+  const fim = async (status, corpo) => {
+    const ms = Date.now() - t0, b = req.body || {}, post = req.method === 'POST';
+    if (q && (post || status >= 400 || ms > 3000)) {
+      try {
+        const id = String(mesaId || b.id || (req.query || {}).id || '').slice(0, 20) || null, ruim = status >= 400 || ms > 3000;
+        const guarda = ruim ? JSON.stringify({ metodo: req.method, corpo: JSON.stringify(b).slice(0, 600), agente: String((req.headers || {})['user-agent'] || '').slice(0, 120) }) : null;
+        await q`insert into mesa_log (mesa, acao, status, ms, erro, corpo) values (${id}, ${limpo(post ? b.acao : 'consulta', 16)}, ${status}, ${ms}, ${status >= 400 ? String(corpo.erro || '').slice(0, 300) : null}, ${guarda}::jsonb)`;
+      } catch (e) { /* o diário falhar não pode atrapalhar a partida */ }
+    }
+    return res.status(status).json(corpo);
+  };
   try {
-    const q = await preparar();
-    if (!q) return res.status(503).json({ erro: 'sem banco' });
+    q = await preparar();
+    if (!q) return fim(503, { erro: 'sem banco' });
     const ler = async id => { const r = await q`select estado from mesas where id = ${String(id || '').slice(0, 20)}`; return r.length ? r[0].estado : null; };
     if (req.method === 'GET') {
       const id = (req.query || {}).id;
-      if (!id && !ehAdmin(req)) return res.status(401).json({ erro: 'só o administrador lista as mesas' });
-      if (!id) return res.status(200).json(await q`select id, apelido, fim, criada, atualizada from mesas order by atualizada desc limit 30`);
+      if (!id && !ehAdmin(req)) return fim(401, { erro: 'só o administrador lista as mesas' });
+      if (!id) return fim(200, await q`select id, apelido, fim, criada, atualizada from mesas order by atualizada desc limit 30`);
       const st = await ler(id);
-      if (!st) return res.status(404).json({ erro: 'mesa não encontrada' });
-      return res.status(200).json(Mesa.foto(st).foto);
+      if (!st) return fim(404, { erro: 'mesa não encontrada' });
+      return fim(200, Mesa.foto(st).foto);
     }
-    if (req.method !== 'POST') return res.status(405).json({ erro: 'método não aceito' });
+    if (req.method !== 'POST') return fim(405, { erro: 'método não aceito' });
     const b = req.body || {};
     const nova = String(b.acao || '').toLowerCase() === 'nova';
     const st = nova ? null : await ler(b.id);
-    if (!nova && !st) return res.status(404).json({ erro: 'mesa não encontrada' });
+    if (!nova && !st) return fim(404, { erro: 'mesa não encontrada' });
     let r;
-    try { r = Mesa.aplicar(st, b); } catch (e) { return res.status(400).json({ erro: String(e.message || e) }); }
+    try { r = Mesa.aplicar(st, b); } catch (e) { return fim(400, { erro: String(e.message || e) }); }
     const e = r.estado, js = JSON.stringify(e);
     await q`insert into mesas (id, apelido, fim, estado) values (${e.id}, ${limpo(e.apelido)}, ${r.foto.fim}, ${js}::jsonb)
       on conflict (id) do update set estado = excluded.estado, fim = excluded.fim, atualizada = now()`;
@@ -39,6 +53,7 @@ module.exports = async (req, res) => {
       await q`insert into partidas (id, ts, jogador, tipo, conferida, rec) values (${g.id}, ${ts}, ${limpo(g.jogador)}, 'mesa', true, ${JSON.stringify(g)}::jsonb)
         on conflict (id) do update set rec = excluded.rec`;
     }
-    res.status(200).json(r.foto);
-  } catch (e) { res.status(500).json({ erro: String(e.message || e) }); }
+    mesaId = e.id;
+    return fim(200, r.foto);
+  } catch (e) { return fim(500, { erro: String(e.message || e) }); }
 };
