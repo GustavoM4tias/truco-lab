@@ -45,7 +45,7 @@
   };
 
   /* Números aprendidos na última reanálise do histórico (ml/aprender.js --aplicar). Só mudam em versão nova do Mestre. */
-  const APRENDIDO = /*APRENDIDO*/{"_quando":"2026-12-21","_mesas":619,"_partidas":510,"giveUp1":0.29,"askEps":0.2,"calT":[[0.05,0.317],[0.278,0.317],[0.656,0.426],[0.823,0.561],[0.97,0.95],[1,1]],"calN":[[0.05,0.15],[0.257,0.304],[0.467,0.478],[0.585,0.587],[0.707,0.652],[0.821,0.696],[0.921,0.829],[1,1]],"calHi":[[0.03,0.03],[0.123,0.071],[0.5,0.321],[0.757,0.571],[0.894,0.643],[0.987,1]],"foldBase":0.66,"foldObs":{"0a2":[15,0.67],"0r0":[63,0.67],"0r1":[9,0.78],"0r2":[244,0.72],"1a0":[33,0.55],"1a1":[29,0.83],"1a2":[343,0.7],"1r0":[29,0.28],"1r1":[25,0.48],"1r2":[328,0.57],"2a0":[71,0.44],"2a1":[19,0.63],"2a2":[98,0.55],"2r0":[119,0.67],"2r2":[450,0.78]}}/*FIM*/;
+  const APRENDIDO = /*APRENDIDO*/{"_quando":"2026-12-21","_mesas":619,"_partidas":510,"lead1M":[0.67,0.18,0.15],"lead1N":[0.32,0.16,0.52],"giveUp1":0.29,"askEpsT":0.15,"askEps":0.2,"askK":5,"calT":[[0.05,0.317],[0.278,0.317],[0.656,0.426],[0.823,0.561],[0.97,0.95],[1,1]],"calN":[[0.05,0.15],[0.257,0.304],[0.467,0.478],[0.585,0.587],[0.707,0.652],[0.821,0.696],[0.921,0.829],[1,1]],"calHi":[[0.03,0.03],[0.123,0.071],[0.5,0.321],[0.757,0.571],[0.894,0.643],[0.987,1]],"foldBase":0.66,"foldObs":{"0a2":[15,0.67],"0r0":[63,0.67],"0r1":[9,0.78],"0r2":[244,0.72],"1a0":[33,0.55],"1a1":[29,0.83],"1a2":[343,0.7],"1r0":[29,0.28],"1r1":[25,0.48],"1r2":[328,0.57],"2a0":[71,0.44],"2a1":[19,0.63],"2a2":[98,0.55],"2r0":[119,0.67],"2r2":[450,0.78]},"calP":[[0,0],[0.153,0.051],[0.671,0.519],[0.849,0.696],[0.94,0.886],[1,1]]}/*FIM*/;
   Object.assign(P, APRENDIDO);
 
   const fim = res => { const z = resolveResults(res); return !z.done ? -1 : z.winner === 0 ? 1 : z.winner === 1 ? 0 : 0.5; };
@@ -254,8 +254,10 @@
       const pf = corre(1 - Tp / T, pPlay, V);
       let p2 = 0;
       if (Tp > 0) { let bb = -1; for (let i = 0; i < n; i++) { if (i && st.my[i] === st.my[i - 1]) continue; const v = joga(st.my.filter((_, j) => j !== i), Hp, st.res, st.lead, st.my[i], st.co) / Tp; if (v > bb) bb = v; } p2 = bb; }
+      const p2cru = p2;
+      if (ctx.cp && P.calP) { const c = P.calP; if (p2 <= c[0][0]) p2 = c[0][1]; else { let k = 1; while (k < c.length - 1 && p2 > c[k][0]) k++; const t = Math.min(1, (p2 - c[k - 1][0]) / (c[k][0] - c[k - 1][0] || 1)); p2 = c[k - 1][1] + t * (c[k][1] - c[k - 1][1]); } }   // o que aconteceu de fato quando pagaram o meu pedido (inclui ele aumentar depois)
       const eRaise = pf * val(a + V, b) + (1 - pf) * ev(p2, L);
-      info.pedir = { corre: pf, chance: p2, partida: eRaise };
+      info.pedir = { corre: pf, chance: p2, cru: p2cru, partida: eRaise };
       const blefe = pPlay < 0.3, podeBlefar = !mem || ((mem.bF + mem.bC) < 1 + mem.hands / P.blefeCada && mem.bC < mem.bF + P.blefePago);
       const abre1 = (view.roundIdx === 0 && st.co === null && st.my.length === 3) || (blefe && !podeBlefar);   // abrindo a 1ª vaza não pede: ninguém paga e a mão forte rende mais depois
       if (pPlay >= 1 - 1e-9 || (!abre1 && eRaise > ePlay + P.margem * pontoVale)) { info.fez = 'raise'; ULTIMA = info; return blefe ? { type: 'raise', blefe: true } : { type: 'raise' }; }
