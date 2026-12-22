@@ -30,14 +30,15 @@
     if (!PR) pronta(); const q = PR, x = H.feats(v, hs), m = H.mask(v, hs); let n = 0; for (let i = 0; i < q.D; i++) if (x[i] !== 0) IDX[n++] = i;
     B0.fill(0); for (let y = 0; y < n; y++) { const i = IDX[y], z = x[i], o = i * q.H; for (let j = 0; j < q.H; j++) B0[j] += q.W1[o + j] * z; }
     const dir = new Float64Array(9); for (let k = 0; k < 9; k++) if (m[k]) { let s = 0; const d = k * q.D; for (let y = 0; y < n; y++) s += q.Dk[d + IDX[y]] * x[IDX[y]]; dir[k] = s; }
-    return { m, dir };
+    return { m, dir, d: H.tolos(v, hs) };
   }
   function chances(b, kk, out) {
     const q = PR, k = kk % q.n0, xv = q.X[(kk - k) / q.n0], b1 = q.b1[k], b2 = q.b2[k]; for (let j = 0; j < q.H; j++) HD[j] = Math.tanh(B0[j] + b1[j]);
     const resp = b.m[6], T = resp ? q.TR : q.T; let mx = -1e9, t = 0, nl = 0;
     for (let a = 0; a < 9; a++) if (b.m[a]) { let s = b2[a] + b.dir[a]; const o = a * q.H; for (let j = 0; j < q.H; j++) s += q.W2[o + j] * HD[j]; if (a === 6) s += q.bp + (HV ? 0 : q.bf) + xv[1]; else if (a === 4) s += xv[2]; out[a] = s; if (s > mx) mx = s; nl++; }
     for (let a = 0; a < 9; a++) { if (b.m[a]) { out[a] = Math.exp((out[a] - mx) / T); t += out[a]; } else out[a] = 0; }
-    for (let a = 0; a < 9; a++) if (b.m[a]) out[a] = out[a] / t * (1 - EPS) + EPS / nl; return out;
+    for (let a = 0; a < 9; a++) if (b.m[a]) out[a] = out[a] / t * (1 - EPS) + EPS / nl;
+    if (b.d) { t = 0; for (let a = 0; a < 9; a++) { if (b.d[a]) out[a] *= H.TOLO; t += out[a]; } for (let a = 0; a < 9; a++) out[a] /= t; } return out;
   }
   let HV = 1; const P9 = new Float64Array(9);
 
@@ -76,7 +77,7 @@
     for (let i = 0; i < l.length; i++) { const e = Math.exp(QE[i] - mx); QE[i] = e < CORTE ? 0 : e; t += QE[i]; } let u = rng() * t; for (let i = 0; i < l.length; i++) { u -= QE[i]; if (QE[i] && u <= 0) return l[i]; } return l[0];
   }
   function euSigo(s, p, rng) { // minha continuação nas simulações: estratégia treinada
-    const l = legais(s, p); if (l.length === 1) return l[0]; if (EU) return euRede(s, p, l, rng);
+    let l = legais(s, p); if (l.length === 1) return l[0]; const d = H.tolos(visao(s, p), s.h[p]); if (d) { const b = l.filter(a => !d[s.pend >= 0 && a < 2 ? 6 + a : a]); if (b.length) l = b; if (l.length === 1) return l[0]; } if (EU) return euRede(s, p, l, rng);
     const q = V.pesos(s, p); let t = 0; if (q) for (const a of l) t += q[a];
     if (t > 0) { let mx = 0; for (const a of l) if (q[a] > mx) mx = q[a]; let u = 0; for (const a of l) if (q[a] >= 0.25 * t || q[a] === mx) u += q[a]; u *= rng(); for (const a of l) if (q[a] >= 0.25 * t || q[a] === mx) { u -= q[a]; if (u <= 0) return a; } return l[0]; }
     if (s.pend >= 0) { const h = s.h[p]; return h.length && h[h.length - 1] >= 10 ? 0 : 1; }

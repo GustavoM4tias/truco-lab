@@ -35,6 +35,14 @@ function feats(v, hs) {                       // hs: forças das cartas que aind
   f.push(ganha, perde, x1 * x2, Math.max(0, x1 - 0.8) * 5, Math.max(0, x2 - 0.6) * 2.5);
   return f;
 }
+/* Carta do outro já na mesa: quem tem a carta que ganha a mão não joga outra, não esconde e não corre; e ninguém joga a que perde na hora se outra segura a mão. Devolve os lances sem sentido (ou null). */
+function tolos(v, hs) {
+  const me = v.me, op = 1 - me, cur = v.rounds[v.roundIdx]; if (v.phase === 'onze' || !cur || !cur.plays[op] || cur.plays[me] || !hs.length) return null;
+  const pl = cur.plays[op], t = pl.cov ? -1 : s14(pl.c, v.manilha), fica = s => { const z = fim(v.results.concat([s > t ? me : s === t ? 't' : op])); return !z.done || z.winner === null ? 1 : z.winner === me ? 2 : 0; };
+  const r = hs.map(fica), mx = Math.max(...r); if (!mx) return null;
+  const o = new Array(9).fill(false); r.forEach((x, i) => { o[i] = mx === 2 ? x < 2 : !x; }); o[3] = fica(-1) < (mx === 2 ? 2 : 1); if (mx === 2) o[5] = o[7] = true; return o;
+}
+const TOLO = 0.02; // sobra uma chance pequena: gente também se engana
 function mask(v, hs) {
   const m = new Array(9).fill(0), tem = t => v.legal.some(x => x.type === t);
   if (tem('play')) { hs.forEach((s, i) => { if (!i || s !== hs[i - 1]) m[i] = 1; }); if (v.canCover) m[3] = 1; }
@@ -64,6 +72,7 @@ function probs(w, v, hs, tipo, x) {
   /* resposta a um pedido, ajustada às mesas reais (ml/calibrar-gente.js): TR = firmeza própria; bp = paga mais; bf = paga mais quando a carta dele já ganha a do Mestre na última vaza */
   let TT = T; if (m[6] === m[6]) { TT = q.TR; if (q.bp) { m[6] += q.bp; } if (q.bf && !hs.length) m[6] += q.bf; mx = -1e9; for (let k = 0; k < 9; k++) if (m[k] > mx) mx = m[k]; }
   for (let k = 0; k < 9; k++) { m[k] = m[k] === m[k] ? Math.exp((m[k] - mx) / TT) : 0; t += m[k]; }
+  const d = tolos(v, hs); if (d) { t = 0; for (let k = 0; k < 9; k++) { if (d[k]) m[k] *= TOLO; t += m[k]; } }
   for (let k = 0; k < 9; k++) m[k] /= t; return m;
 }
 function criar(w, rng, tipo) {
@@ -77,6 +86,6 @@ function criar(w, rng, tipo) {
     return { type: ['raise', 'fold', 'accept', 'run', 'go'][a - 4] };
   } };
 }
-const api = { feats, mask, probs, criar, s14, ACOES, PC };
+const api = { feats, mask, tolos, TOLO, probs, criar, s14, ACOES, PC };
 if (NODE) module.exports = api; else root.TrucoGente = api;
 })(typeof window !== 'undefined' ? window : globalThis);
