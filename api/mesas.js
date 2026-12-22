@@ -4,7 +4,7 @@
  * GET /api/mesas?partida=<id>          registro completo de uma partida terminada
  * GET /api/mesas?exportar=<versão>     registros completos das partidas terminadas de uma versão do Mestre */
 require('../mestre-tabela.js');
-require('../mestre2-tabela-201.js');
+require('../mestre2-tabela-21.js');
 const P = require('../mesas-painel.js');
 const { preparar } = require('./_db.js');
 const { ehAdmin } = require('./_auth.js');

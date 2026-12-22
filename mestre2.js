@@ -9,8 +9,8 @@
   /* faixa de placar (meu, dele): onde a conta de risco muda. A versão 20 juntava 9, 10 e 11 do adversário; a 20.1 separa o 9:
    * correr com ele em 9 ainda deixa a partida viva (vai a 10), correr com ele em 10 já o põe na mão de onze. */
   const f3 = x => x <= 5 ? 0 : x <= 8 ? 1 : 2, f4 = x => x <= 5 ? 0 : x <= 8 ? 1 : x === 9 ? 2 : 3, bucket = (a, b) => f3(a) * 4 + f4(b);
-  /* uma estratégia por versão, para mesas antigas serem refeitas iguais. TILT.v2: 1 = versão 20, 2 = versão 20.1 */
-  const TABS = { 1: { nb: 9, faixa: (a, b) => f3(a) * 3 + f3(b), nome: 'TrucoMestre2Tabela', env: 'MESTRE2_BIN20' }, 2: { nb: NB, faixa: bucket, nome: 'TrucoMestre2Tabela201', env: 'MESTRE2_BIN' } };
+  /* uma estratégia por versão, para mesas antigas serem refeitas iguais. TILT.v2: 1 = versão 20, 2 = versão 20.1, 3 = versão 21 (treino completo; usada nas simulações do mestre3.js) */
+  const TABS = { 1: { nb: 9, faixa: (a, b) => f3(a) * 3 + f3(b), nome: 'TrucoMestre2Tabela', env: 'MESTRE2_BIN20' }, 2: { nb: NB, faixa: bucket, nome: 'TrucoMestre2Tabela201', env: 'MESTRE2_BIN' }, 3: { nb: NB, faixa: bucket, nome: 'TrucoMestre2Tabela21', env: 'MESTRE2_BIN21' } };
   const idxHand = M.handIdx;
   /* chave a partir do estado do treino; p = quem decide */
   function chave(s, p) {
@@ -29,7 +29,7 @@
   function garantir() {
     const t = atual(); if (t.d) return true;
     if (NODE && process.env[t.env]) { t.d = ler(new Uint8Array(require('fs').readFileSync(process.env[t.env]))); return true; } // só para testes
-    try { const f = NODE ? (t === TABS[1] ? require('./mestre2-tabela.js') : require('./mestre2-tabela-201.js')) : root[t.nome]; if (!f) return false;
+    try { const f = NODE ? (t === TABS[1] ? require('./mestre2-tabela.js') : t === TABS[2] ? require('./mestre2-tabela-201.js') : require('./mestre2-tabela-21.js')) : root[t.nome]; if (!f) return false;
       let b; if (NODE) b = new Uint8Array(Buffer.from(f.b64, 'base64')); else { const s = atob(f.b64); b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); }
       t.d = ler(b); return true; } catch (e) { return false; }
   }
@@ -61,6 +61,9 @@
     const mx = Math.max.apply(null, w), q = w.map(z => z / t < corte && z < mx ? 0 : z); t = q.reduce((a, b) => a + b, 0);
     st.tabela++; return { q: q.map(z => z / t), hand: en.hand };
   }
+  /* pesos crus da estratégia para um estado do treino (usado nas simulações do mestre3.js) */
+  function pesos(s, p) { if (!garantir()) return null; const T = atual(); const h = s.h[p], resp = s.pend >= 0, tb = resp ? s.t[p] : s.t[1 - p], hist = M.histCode(s.res.map(w => w === 2 ? 2 : w === p ? 0 : 1));
+    return busca(T.d, M.infoIdx(idxHand(h), tb === null ? 15 : tb === -1 ? 14 : tb, hist, s.kind ? 0 : s.v, s.kind ? 1 : s.lr < 0 ? 0 : s.lr === p ? 1 : 2, resp ? 1 : 0) * T.nb + T.faixa(s.sc[p], s.sc[1 - p])); }
   /* escolhe o lance; `antiga` = o que o Mestre 19 faria */
   function escolher(v, rng, antiga, mem, corte) {
     if (!garantir()) return antiga;
@@ -74,6 +77,6 @@
     if (o.arq) carregar(new Uint8Array(require('fs').readFileSync(o.arq))); const mem = M.newMem(null);
     return { decide: v => { const z = M.TILT.v2; let a; M.TILT.v2 = 0; try { a = M.decide(v, rng, mem); } finally { M.TILT.v2 = z; } return escolher(v, rng, a, null, o.corte); } };
   }
-  const api = { NA, NB, CHAVES, bucket, idxHand, chave, wq, carregar, politica, escolher, criar, st };
+  const api = { NA, NB, CHAVES, bucket, idxHand, chave, wq, carregar, politica, pesos, escolher, criar, st };
   if (NODE) module.exports = api; else root.TrucoMestre2 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
