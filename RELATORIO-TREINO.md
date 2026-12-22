@@ -424,3 +424,17 @@ Resultado da 17 em partidas reais: 5 vitórias em 11 (2 em 8 na última bateria)
 Causa de fundo, do método: as versões 15, 16 e 17 foram conferidas só contra robôs simulados (todas ~76%, igual à 14), que não pedem nem punem como os jogadores reais. Nenhuma versão nova deve ser publicada sem um teste montado com o comportamento real dos adversários (proporções de pedir, pagar, correr e blefar das mesas guardadas) em que ela ganhe da 14.
 
 A pedido do Gustavo, o Mestre voltou para as regras da 14 (tabela + `p6`), publicado como versão 18: `ct` 0 no `TILT`; `ANTES[15] = { ct: 1, cg: 0, cp: 0 }`, `ANTES[16] = { ct: 1, cp: 0 }`, `ANTES[17] = { ct: 1 }`. Conferências: 853 mesas guardadas refazem idênticas (12 da 15, 17 da 16, 59 da 17); as 12 mesas da 14 refeitas com o arquivo original da 14 e com o novo carimbadas como 18 dão o mesmo resultado; 640 partidas simuladas com a mesma semente (`volta-14`) saem iguais, linha a linha, no arquivo original da 14 e no novo. `mestre-conta.js` e `ml/aprender.js` ficam no projeto, sem uso nas mesas novas.
+
+## Versão 19: aumento para 6 ou mais aprendido nas mesas reais (22/12/2026)
+
+Base: a 18 (regras da 14), sem mexer em carta, truco e pagar truco. `ml/aprender-pedidos.js` refaz as mesas reais (684 com decisões, 17.349 decisões anotadas), descreve cada decisão pela situação inteira (`situacao` em `plataforma/mestre.js`: chance nas cartas, vaza, carta na mesa e força dela, quem fez a 1ª, placar, quanto o adversário pede e corre na partida, tamanho da aposta) e ajusta modelos conferidos em mesas que ficaram de fora (5 partes).
+
+O que a conferência mostrou:
+- **Aumentar para 6+ com mão fraca**: -8,3 pontos por tentativa em 33 casos (não aumentando, -2,6). O modelo próprio de 6+ (`PEDE6` contra `SEM6`) separa certo em mesas de fora: onde não aumentaria, 31 aumentos reais a -8,32; onde aumentaria com mão boa, 195 a +5,55. Dos 234 aumentos reais, os 29 que a 19 quase nunca faz perderam todos (-237 pontos); os 192 que mantém ganharam 97%.
+- **Pagar 6+**: a tabela já paga bem (187 pagos, 63% ganhos); o modelo (`PAGAR`) só corta casos raros.
+- **Pagar truco (3)**: onde o modelo correria, o Mestre fez -168 pontos em 177 casos contra -177 correndo. Sem ganho: não entrou.
+- **Blefe de truco (vale 1)**: nenhum modelo separou, em mesas de fora, blefe que rende de blefe que não rende (a primeira fórmula, por chance de correr, erraria justamente no 6+). Não entrou; fica a tabela.
+
+Na 19 (`ap` 0,1; `ANTES[1..18]` com `ap` 0): `pesoBlefe` multiplica a vontade da tabela de aumentar com vale 3+ (0 a 2, contínuo); `pesoPagar` reduz o pagar de pedidos de 6+ quando a chance aprendida fica abaixo do mínimo do placar. Números no bloco `/*PEDIDOS*/` de `mestre.js`: valem para a 19; reanálise nova = versão nova (não trocar os números com mesas da 19 em andamento).
+
+Conferências: 903 mesas guardadas refazem idênticas (50 da 18); simulação com a mesma semente (`real-19`, 6.400 partidas): 18 = 75,7%, 19 = 76,1%, 0 erros de lógica. A simulação não é a prova (robôs não jogam como gente); a prova é a conferência nas mesas reais acima.
