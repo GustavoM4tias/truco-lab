@@ -4,7 +4,7 @@ Resumo de tudo o que foi feito no Mestre, de 15 a 22/12/2026. **No ar: versão 1
 
 ## Resultado por versão (partidas reais pela API)
 
-Só partidas terminadas, sem as mesas de teste. "Faixa provável" é onde o aproveitamento verdadeiro deve estar (95%): com poucas partidas ela é larga e o número engana. A 14, a 15 e a 19 não têm partida real terminada.
+Só partidas terminadas, sem as mesas de teste. "Faixa provável" é onde o aproveitamento verdadeiro deve estar (95%): com poucas partidas ela é larga e o número engana. As versões 4, 6, 14, 15 e 19 não têm partida real terminada.
 
 | Versão | Partidas | Vitórias | % | Faixa provável | Mãos | Pede truco | Correm dele | Ganha quando pagam | Corre do truco | Ganha quando paga | Saldo em mãos de 6+ |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -49,7 +49,7 @@ As mesmas contas, com mais campos, ficam em `metricas-versoes.json`. Para atuali
 
 1. **Teste simulado não garante resultado real.** Da 13 em diante, versões que iam bem ou empatavam nos testes não superaram a 12 com gente.
 2. **Trocar de versão antes de juntar partidas impede de saber o que funcionou.** Só a 12 e a 13 têm mais de 100 partidas.
-3. **Frear demais o truco também custa.** A 21.3 pediu primeiro em 15% das mãos, contra 27% da 12, e ganhou menos nas mãos fortes.
+3. **Frear demais o truco também custa.** A 21.3 pediu primeiro em 15% das mãos, contra 27% da 12, e parece ter ganhado menos nas mãos fortes (só 43 mãos).
 4. **Defeito da linha 21:** o adversário simulado jogava fora a carta que ganhava a mão, e o Mestre pagava 6 e 9 contando com isso. Corrigido na 21.3. Os testes não viram porque usavam a mesma rede.
 5. **Mais treino da tabela não melhorou:** o treino com 1,72 bilhão de mãos empatou com o de 185 milhões.
 
