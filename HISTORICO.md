@@ -1,6 +1,6 @@
 # Truco Lab: histórico e métricas
 
-Resumo de tudo o que foi feito no Mestre, de 15 a 22/12/2026. **No ar: versão 12**, idêntica à original (commit `0aa807e`), desde a noite de 22/12/2026, por decisão do Gustavo.
+Resumo de tudo o que foi feito no Mestre, de 15 a 22/12/2026. **No ar: versão 12.1** (a 12 com dois acertos), desde 22/12/2026, 20h18. A 12 exata está na etiqueta `mestre-12`.
 
 ## Resultado por versão (partidas reais pela API)
 
@@ -29,21 +29,41 @@ Só partidas terminadas, sem as mesas de teste. "Faixa provável" é onde o apro
 | 21.2 | 9 | 5 | 56% | 27–81 | 80 | 15% | 58% | 60% | 52% | 50% | -15 |
 | 21.3 | 24 | 12 | 50% | 31–69 | 304 | 15% | 52% | 82% | 67% | 50% | +42 |
 
-As mesmas contas, com mais campos, ficam em `metricas-versoes.json`. Para atualizar: `node ml/metricas.js`. A linha da 12 passa a somar as partidas antigas e as novas.
+As mesmas contas, com mais campos, ficam em `metricas-versoes.json`. Para atualizar: `node ml/metricas.js`. A 12.1 aparece em linha própria.
 
 ## O que mudou em cada versão
 
 | Versão | Data | O que mudou | Desfecho |
 |---|---|---|---|
 | 1 a 11 | 15 a 18/12 | Tabela de estratégia treinada jogando contra si mesma, mais regras tiradas das partidas reais | Base da 12 |
-| **12** | 19/12 | Mão de onze pela conta das cartas, não corre de truco com 65% ou mais, saída da 1ª vaza pela conta | **62% em 206 partidas. No ar** |
+| **12** | 19/12 | Mão de onze pela conta das cartas, não corre de truco com 65% ou mais, saída da 1ª vaza pela conta | **62% em 206 partidas** |
 | 13 | 20/12 | Só aumenta para 6 ou mais com mão forte, menos truco fraco | Caiu para 51% em 117 partidas |
 | 14 | 21/12 | Base da 12, sem correr de aumento com mão forte | Trocada no mesmo dia |
 | 15 a 17 | 21/12 | Mestre por conta, sem tabela e sem sorteio | Pouco resultado, retiradas |
 | 18 | 21/12 | Volta às regras da 14 | 70%, mas só 27 partidas |
 | 19 | 22/12 | Aumento para 6 ou mais aprendido nas mesas reais | Trocada antes de ter partidas |
 | 20 e 20.1 | 22/12 | Estratégia nova, treinada contra pessoas simuladas | 13 em 26, com perdas grandes em mãos de 6 ou mais |
+| **12.1** | 22/12 | A 12 com dois acertos medidos em mãos reais | **No ar** |
 | 21 a 21.3 | 22/12 | Motor novo: estima as cartas do adversário e simula cada lance | 31 em 54; a 21.3 fez 12 em 24 |
+
+## Versão 12.1: como foi testada
+
+Sem adversário simulado: só mãos reais já gravadas. A primeira metade das partidas da 12 serviu para descobrir; a segunda metade e as versões de mesma lógica (1 a 14, 18 e 19), para conferir. Critério fixado antes: ajudar nos dois grupos, margem de erro do total sem cruzar o zero e 20 casos ou mais. Números em pontos de chance de ganhar a partida, por caso.
+
+| Situação | Descoberta | Conferência | Total | Decisão |
+|---|---|---|---|---|
+| Pagar truco com a última carta na mesa, conta de 65% a 80%, contra correr | −8,8 ±3,5 | −2,3 ±3,9 | −3,9 ±3,1 (96 casos) | Entrou (`pm3`): paga menos |
+| O mesmo, com 80% ou mais | +1,0 ±12,8 | +2,4 ±6,2 | +2,2 ±5,6 (50) | Fica como era |
+| Pagar aumento para 6+ com conta de 80% ou mais, contra correr | +30,8 ±16,9 | +27,1 ±10,0 | +27,9 ±8,6 (74) | Entrou (`p6`): não corre mais |
+| Truco abrindo a 3ª vaza com conta abaixo de 50%, contra não pedir | −2,3 ±8,1 | −0,4 ±3,7 | −0,9 ±3,6 (82) | Não provado, não entrou |
+| Truco com a mão já perdida, contra perder a mão | +3,3 ±4,4 | +5,2 ±2,4 | +4,8 ±2,1 (121) | Dá lucro, fica |
+| Aumentar para 6+ com conta abaixo de 50% | – | – | só 5 casos | Sem dados, não entrou |
+
+**Ressalva:** no primeiro item, a conferência sozinha aponta para o mesmo lado, mas não basta para provar.
+
+**Resto igual:** 29.468 comparações nas partidas da 12, 86 diferenças, todas dos dois tipos acima; dá cerca de 1 decisão a cada 10 partidas. Ganho esperado: perto de 1 ponto de aproveitamento, pequeno demais para se ver em poucas partidas. As 629 mesas antigas refazem idênticas.
+
+Programas: `ml/colher-decisoes.js`, `ml/julgar-correcao.js`, `ml/comparar-motores.js`.
 
 ## O que aprendemos
 
@@ -60,4 +80,5 @@ As mesmas contas, com mais campos, ficam em `metricas-versoes.json`. Para atuali
 | Site com a 21.3 e todos os motores | etiqueta `arquivo-site-21.3` |
 | Programas de treino e teste, redes e relatório completo (`RELATORIO-TREINO.md`) | etiqueta `arquivo-estudo-21.3` |
 | Tudo isso mais as partidas com os lances | `arquivo/truco-lab-ate-21.3.zip`, só no computador, porque o repositório é público |
+| Mestre 12 exato | etiqueta `mestre-12` |
 | Partidas jogadas | banco do site |
