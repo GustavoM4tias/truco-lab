@@ -81,6 +81,17 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, gravadas: list.length });
     }
 
+    if (url.pathname === '/api/mesas' && req.method === 'GET') { // painel do Histórico via API (só leitura; ver plataforma/api/mesas.js)
+      const P = require('./plataforma/mesas-painel.js'), arq = path.join(DADOS, 'mesas.json'), p = url.searchParams, agora = Date.now();
+      const todas = Object.values(fs.existsSync(arq) ? JSON.parse(fs.readFileSync(arq, 'utf8')) : {}), regs = new Map(p.get('vivas') ? [] : readJsonl(path.join(DADOS, 'partidas-mesa.jsonl')).map(r => [r.id, r]));
+      if (p.get('partida')) { const r = regs.get('mesa-' + p.get('partida')); return r ? send(res, 200, r) : send(res, 404, { erro: 'partida não encontrada' }); }
+      if (p.get('exportar')) return send(res, 200, todas.filter(s => (s.mv || 1) === Number(p.get('exportar')) && regs.has('mesa-' + s.id)).map(s => regs.get('mesa-' + s.id)));
+      const hora = s => s.atualizada || s.ts || 0;
+      if (p.get('vivas')) return send(res, 200, { terminadas: todas.filter(s => s.fim).length,
+        mesas: todas.filter(s => s.id === p.get('ver') || agora - hora(s) < (s.fim ? P.RECENTE : P.JANELA)).map(s => P.viva(s, { criada: s.ts, atualizada: hora(s), parada: (agora - hora(s)) / 1000, ver: p.get('ver') })) });
+      return send(res, 200, { versao: P.VERSAO, limite: P.JANELA / 1000, mesas: todas.map(s => { const r = regs.get('mesa-' + s.id), f = (r && r.final) || [null, null]; return [s.id, s.apelido, s.mv || 1, s.ts, r ? 1 : 0, f[0], f[1], r ? r.winner : null, s.maos.length, Math.round((agora - hora(s)) / 1000)]; }).sort((a, b) => b[3] - a[3]) });
+    }
+
     if (url.pathname === '/api/mesa') { // Modo Mesa (mesmo protocolo da versão hospedada; ver plataforma/mesa.js)
       const Mesa = require('./plataforma/mesa.js'), arq = path.join(DADOS, 'mesas.json');
       const todas = fs.existsSync(arq) ? JSON.parse(fs.readFileSync(arq, 'utf8')) : {};
@@ -93,7 +104,7 @@ const server = http.createServer(async (req, res) => {
       if (!nova && !todas[b.id]) return send(res, 404, { erro: 'mesa não encontrada' });
       let r;
       try { r = Mesa.aplicar(nova ? null : todas[b.id], b); } catch (e) { return send(res, 400, { erro: String(e.message || e) }); }
-      todas[r.estado.id] = r.estado;
+      todas[r.estado.id] = Object.assign(r.estado, { atualizada: Date.now(), fim: r.foto.fim });
       fs.writeFileSync(arq, JSON.stringify(todas));
       if (r.registro) {
         const am = path.join(DADOS, 'partidas-mesa.jsonl');

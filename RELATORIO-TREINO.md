@@ -438,3 +438,185 @@ O que a conferência mostrou:
 Na 19 (`ap` 0,1; `ANTES[1..18]` com `ap` 0): `pesoBlefe` multiplica a vontade da tabela de aumentar com vale 3+ (0 a 2, contínuo); `pesoPagar` reduz o pagar de pedidos de 6+ quando a chance aprendida fica abaixo do mínimo do placar. Números no bloco `/*PEDIDOS*/` de `mestre.js`: valem para a 19; reanálise nova = versão nova (não trocar os números com mesas da 19 em andamento).
 
 Conferências: 903 mesas guardadas refazem idênticas (50 da 18); simulação com a mesma semente (`real-19`, 6.400 partidas): 18 = 75,7%, 19 = 76,1%, 0 erros de lógica. A simulação não é a prova (robôs não jogam como gente); a prova é a conferência nas mesas reais acima.
+
+## Versão 20, a "2.0" (22/12/2026) — no ar desde 22/12/2026
+
+### O que as versões anteriores mostram (550 partidas reais encerradas)
+| Versão | Mudança principal | Vitórias |
+|---|---|---|
+| 2 / 5 | contra quem pede toda hora / ajustes até a 5ª rodada | 15 de 25 / 5 de 10 |
+| 8 | 2ª vaza: com as duas ganhando, joga a menor | 31 de 46 (67%) |
+| 10 | depois de empate, abre com a mais forte | 14 de 25 (56%) |
+| 11 | não entrega a vaza que perde a mão | 31 de 58 (53%) |
+| 12 | mão de onze pela conta, não corre com 65%+ | 128 de 206 (62%) |
+| 13 | aumenta e blefa menos | 60 de 117 (51%) |
+| 17 | por conta, sem tabela | 5 de 11 |
+| 18 | volta às regras da 14 | 19 de 27 (70%) |
+
+Versões 1, 3, 7, 9 e 16 têm 8 partidas ou menos. Todas juntas: 323 de 550 (58,7%, margem de 4 pontos).
+Diferenças desse tamanho aparecem em 80% dos sorteios mesmo que todas as versões fossem iguais. Não dá para dizer que a 12 era melhor que a 13, nem que a 18 é a melhor.
+
+### Onde se perdia
+- Corre de cerca de 65% dos trucos; é a maior fonte de pontos perdidos. Parte dessas corridas é certa.
+- Truco pedido com mão fraca e pago: perde de 1,3 a 2,8 pontos por mão. Só compensa porque a pessoa corre muito.
+- As versões 1 a 19 usam a mesma tabela, treinada só contra ela mesma, com regras por cima.
+
+### Como a 20 foi feita
+- `ml/humano.js`: rede que imita as pessoas das mesas (19.752 decisões, 6 tipos de jogador), calibrada para a versão 12 ganhar cerca de 62%, como na vida real.
+- `ml/cfr2.js`: treino novo. 45% das mãos contra essa rede, 20% contra robôs de estilos variados e 35% contra si mesma. O placar entra na situação e o prêmio é ganhar a partida.
+- Situação pouco vista no treino, certeza e mão de onze: decide a versão 19.
+- Lê se o adversário corre pouco e, nesse caso, pede menos com mão fraca. Ler o quanto ele pede piorou e ficou de fora.
+
+### Provas (cartas espelhadas)
+| Adversário | 19 | 20 |
+|---|---|---|
+| Pessoas simuladas, da metade das mesas que o treino não viu (1.800 partidas) | 63,8% ±1,8 | **68,4% ±1,9** |
+| As mesmas, jogando mais firme | 54,8% ±1,8 | **62,9% ±1,8** |
+| Zap v2 | 54,5% ±2,0 | 53,5% ±2,4 |
+| Robô que paga muito | **77,6% ±2,5** | 70,6% ±2,4 |
+| Robô que só pede com valor | 72,8% ±2,6 | 75,2% ±2,4 |
+| Robô firme | 75,3% ±2,6 | 75,4% ±2,3 |
+
+As duas primeiras linhas usam uma estratégia treinada só com a outra metade das mesas; as demais, a tabela final. Direto: 20 × 14 = 52,2% ±2,4 (dentro da margem); 20 × 12 = 53,0% ±2,3; 20 × 19 = 52,3% ±2,4.
+Zap no lugar do Mestre: 60,3% e 60,8% contra as pessoas simuladas, onde a 19 fez 61,7% e 60,7%. Não compensa trocar.
+
+Nas mesas reais fora do treino (`ml/conferir-real.js`), a 20 jogaria diferente em 31% das decisões. Os trucos que ela também pediria renderam +1,00 aposta por mão; os que ela não pediria, +0,23. Os que ela também pagaria, +0,67; os que não pagaria, −0,73. É um bom sinal, não prova: as cartas também eram melhores no primeiro grupo.
+
+### Limites
+- Simulação não é partida real. O ganho medido sobre a 19 foi de 3 a 5 pontos na simulação; 60–62% é uma expectativa, não garantia.
+- Ponto fraco: quem paga muito. A 20 pede mais truco (44% contra 34%) e blefa mais.
+- Com 300 partidas a margem ainda é de 5,5 pontos para mais ou para menos.
+- Mesas antigas: as 920 refazem iguais ao código publicado.
+
+### Repetir
+`node ml/baixar-mesas.js` → `node ml/maos-extrair.js <mesas> <maos>` → `ml/humano-extrair.js` → `ml/humano-treinar.py` → `ROBOS=0.2 MINV=100 node ml/cfr2.js 9.5 6 <saida.bin> dados/v2/gente-ht.json 0.45` → `node ml/tabela2.js <saida.bin>`. Provas: `ml/arena.js`. Redes e estratégias em `dados/v2/`.
+O Zap (github.com/AndreiLud/zap) precisa estar clonado e indicado em `ZAP_DIR`.
+
+## Versão 20 nas primeiras 17 partidas reais (22/12/2026, parcial)
+9 vitórias e 8 derrotas (52,9%; faixa de 95%: 31% a 74%), as 6 últimas perdidas em sequência. Dados: `dados/mesas-2026-12-22-v20a.json`; partidas narradas: `dados/derivados/v20-primeiras-17.txt`.
+- **Plataforma:** 707 chamadas sem erro; as 17 partidas refeitas dão os mesmos lances; o site tem o mesmo código daqui.
+- **Estilo mudou de verdade:** pede com menos de 30% de chance nas cartas 16,7 vezes por 100 mãos (v12: 4,9); nas mesmas situações a 19 blefaria cerca de 10 vezes, a 20 blefou 28. Com 30–60%, paga ou aumenta 9 de 14 trucos (v12: 19%).
+- **Resultado até aqui:** dos 27 pedidos com menos de 30%, 19 fizeram o adversário correr; saldo +0,74 partida contra não pedir. Aceites com 30–60%: 3 ganhos em 9, saldo −0,21.
+- **Sorte (estimativa por simulação):** cartas do Mestre valeram +0,58 partida nas 11 primeiras e −1,07 nas 6 últimas. Mãos com 80%+ de chance na saída: 1 perdida em 28 no começo, 4 em 11 no fim.
+- **Defeito achado:** a tabela junta o placar do adversário 9, 10 e 11 na mesma faixa. Com 7x9 e a última carta à vista, pagar truco só compensa se for blefe em 43% das vezes; com 7x10 bastam 28%. Nas mesas antigas, com J/K/A à vista e o adversário com 9+, pagar truco ganhou 2 de 9. É o caso do valete (partida 17, mão 11): a 19 correria em 87%. Situação rara: 54 pedidos em 1.340 partidas simuladas.
+- **Decisão:** nada mudou no Mestre. Alarme proposto: 24 vitórias ou menos em 50 partidas (cerca de 3% de chance se ele vale 62%).
+- **Refazer:** `node ml/v20-narrar.js <mesas.json> <saida>`; depois `v20-medir.js <mesas.json>`, `v20-blocos.js <saida.json>`, `v20-sorte.js <saida.json> <parte 0-2> 110 <arquivo>`, `v20-contra-19.js <mesas.json>`, `v20-ultima-carta.js <semente> <arquivo>` (rodar da pasta do projeto).
+
+## Versão 20.1 (22/12/2026) — publicada a pedido do Gustavo, para testar em jogo
+- **Mudanças:** (1) o adversário com 9 pontos deixa de contar como 10; (2) as pessoas simuladas pagam blefe como as reais (com a mão perdida: reais 38%, antes 23%, agora 35%; `ml/calibrar-gente.js`, ajustes `tempR`, `bPaga`, `bFora` em `dados/v2/gente-*-201.json`).
+- **Treino curto** (114 s, 4,2 mi de mãos, `dados/v2/estrategia-201-curta.bin`). **Não provou ser melhor que a 20:** contra gente da outra metade das mesas 69,0% ±2,5 x 70,5% ±2,4; robô que paga muito 70,8% x 69,4%; robô firme 73,8% x 76,2%. Usando esse treino só com o adversário em 9 ou 10 e a 20 no resto, partidas começadas em 9 ou 10: 31,9% x 33,6% (−1,6 ±1,0, pior).
+- **Valete (7x9):** a 20 aumentava em 93%; a 20.1 corre.
+- Mesas da 20 usam `mestre2-tabela.js`; da 20.1, `mestre2-tabela-201.js`. As 942 mesas refazem iguais. O treino completo, se for melhor, precisa entrar com outro número (20.2) e outro arquivo.
+
+### Treino completo com as mesmas correções (candidata a 20.2, não publicada)
+19 min por tabela, 35 mi de mãos: `dados/v2/estrategia-201.bin` (final) e `estrategia-201-metade1.bin` (só metade das mesas, para a prova justa).
+- Gente da outra metade das mesas, 2.000 partidas cada, todas treinadas só com a primeira metade: 20 = 69,3%; 20.1 no ar = 67,9%; completa = 69,0% (±1,7 cada).
+- Partidas começadas com o adversário em 9 ou 10, contra a 20: completa +0,1 ±1,4; 20.1 no ar −0,5 ±1,5.
+- Robôs (800 cada, tabela final x 20): paga muito 70,9 x 68,4; firme 74,0 x 71,4; só valor 74,9 x 74,6 (±2,7).
+- Conclusão: empate com a 20 em força; nenhuma diferença passa da margem. Continua pedindo truco em 45% das mãos.
+
+## Versão 20.1 em jogo real e versão 21 (22/12/2026) — 21 NO AR desde 22/12/2026, com o OK do Gustavo (commit 1101ec3)
+### O que aconteceu com a 20.1
+11 mesas, 9 terminadas: 4 vitórias e 5 derrotas (20 + 20.1: 13 em 26). **As 5 derrotas saíram de uma única mão que subiu até 12.** Dados: `dados/mesas-2026-12-22-v201a.json`; medida: `ml/escalada.js` e `ml/escalada-ver.js`.
+- Mãos em que o Mestre pediu 9 ou 12, por partida: v12 0,12; 20 0,12; 20.1 0,67 (ganhou 1 de 6).
+- Aumentos para 6+ sem manilha, por partida: v12 0,05; 20.1 0,78 (7 aumentos, 0 ganhos).
+- **Causa:** a estratégia 2.x é uma tabela média; não refaz a conta das cartas dele depois de um pedido ou aumento. No treino, aumentar sem manilha ganhava 37 a 43%; nas mesas antigas ganhou 3 de 26. O treino completo (candidata a 20.2) tem o mesmo defeito: descartado.
+### O que a 21 faz (`plataforma/mestre3.js`)
+1. Dá peso a cada mão possível do adversário pelo que ele fez na mão e pelo estilo mostrado na partida (`gente.js`, rede de pessoas das mesas reais, mais uma versão "paga tudo" e uma "firme").
+2. Joga cada lance possível até o fim da mão, até 600 vezes, contra essas cartas, e escolhe pela chance de ganhar a partida (`ml/chance-partida.js`). Só pede ou aumenta com 2 pontos de vantagem na conta.
+3. Cada lance do Mestre fica gravado na mesa (`eu`), então a mesa refaz igual mesmo que o motor mude depois.
+### Provas (cartas espelhadas; chance de ganhar a partida)
+| Adversário | 12 | 20 | 20.1 | 21 | partidas de cada |
+|---|---|---|---|---|---|
+| Gente simulada da metade das mesas que ele não viu | 62,3 | 69,4 | – | **77,8** (±2,9) | 648 |
+| Zap v2 (não entrou em treino nem ajuste) | 54,5 | – | 51,4 | **56,9** | 1.386 |
+| Robô que paga muito | **75,3** | 64,4 | – | 69,5 (±6,0) | 174 |
+| Robô que truca tudo | 83,3 | 86,7 | – | 81,9 (±4,8) | 210 |
+| Robô firme | 71,1 | 75,0 | – | 73,7 (±6,4) | 152 |
+- Zap: 21 − 20.1 = +5,4 ±2,9 (fora da margem); 21 − 12 = +2,3 ±2,8 (empate técnico).
+- Contra os robôs nenhuma diferença para a 12 passa da margem. Ponto fraco provável: quem paga muito.
+- Os 77,8 são otimistas: o motor usa o mesmo tipo de modelo de pessoa que o adversário do teste, e os ajustes finos foram escolhidos contra esse adversário.
+- **Mesas reais que a rede não viu (`ml/conferir3.js`, 8.804 decisões):** onde a 21 também pagaria o truco, pagar rendeu +9,5 ±2,5 pontos sobre correr (235 casos); onde ela correria, pagar custou 5,5 ±3,1 (175 casos).
+- As mãos fatais da 20.1: em 4 das 5 a 21 faz outro lance no ponto do erro. Na de 0x0 com a 2ª maior manilha ela não pede o 6, mas, se o 9 chegasse, ainda aumentaria para 12.
+- Mesas antigas: 954 refazem iguais. API simulada: 40 partidas, 1.076 chamadas, 0 erros, pior chamada 335 ms. Navegador: 6 partidas, 0 erros.
+### Repetir
+`node ml/prova3.js <heróis> <adversário> <semente> <segundos> <saida>` e `ml/prova3-ver.js`; `ZAP_DIR=<clone> node ml/prova3-zap.js 12,20.1,21 <semente> <segundos> <saida>`; `ml/conferir3.js`; dados do site: `ml/dados3.js` e `ml/tabela2.js dados/v2/estrategia-201.bin 21`.
+
+## Versão 21 em jogo real e versão 21.1 (22/12/2026) — 21.1 NO AR, com o OK do Gustavo (commit 49a9f46)
+**21 em jogo:** 9 partidas terminadas, 6 vitórias e 3 derrotas (dados: `dados/mesas-2026-12-22-v21f.json`). Nenhuma chamada do servidor passou de 0,8 s de cálculo nas mesas reais.
+### Defeitos achados em mãos apontadas pelo Gustavo
+1. **Dama no lugar do 4♥ (manilha), 5x6 contra luluzb:** na simulação, o resto da mão seguia a estratégia da 2.0, que pedia e pagava truco à toa. O 4♥ valia 37,6% na conta; o certo é 48,6%. Agora o resto da mão segue uma rede que aprendeu o jogo do próprio motor (`ml/eu-gerar.js`, `ml/eu-treinar.py`), sempre no melhor lance dela.
+2. **Truco às cegas com mão fraca (7-6-5 em 7x8; Q-5-5 em 10x8):** nas mesas reais, com mão fraca, pedir em cima da carta dele mudou a chance de partida em −2,8 ±2,8; não pedir, −2,4 ±0,5 (`ml/blefe-real.js`). Abrir pedindo com mão fraca não aparece nas versões até a 19 (788 mãos). Agora o pedido precisa compensar o risco de ser pago, e esse peso cai a cada lance do adversário visto na mão.
+3. **Trava furada:** a vantagem mínima de 2 pontos não valia quando a simulação descartava cedo os outros lances.
+4. **Previsão de quem paga exagerada:** o ajuste de blefe criado para a 20.1 previa 40% de truco pago ou aumentado; real 33% (1.004 casos não vistos). Causa: só se veem as cartas do adversário quando ele paga. Sem o ajuste: 34%. Redes `gente-*-211.json`; conferência em `ml/conferir-reacao.js`.
+### Prova (mesmas mãos, adversários não vistos; diferença por partida em pontos de chance de vitória; `ml/prova-mao.js`)
+| | gente | Zap | robôs | tudo |
+|---|---|---|---|---|
+| 21.1 menos 21 | +0,7 ±2,1 | +1,1 ±2,1 | +0,3 ±3,4 | **+0,8 ±1,4** (20.628 mãos) |
+Empate estatístico: corrige os defeitos sem perder força; ganho geral não provado. Descartado: planejamento da mão por árvore (`plano`), −2,3 ±2,2 contra o Zap.
+### Demora
+As funções rodavam em Washington (iad1) e o banco fica em São Paulo (sa-east-1). `vercel.json` passa a pedir `gru1`; o arquivo de 6,3 MB `mestre2-tabela-21.js` deixa de ser carregado. Medido no ar, por fora, em partidas de teste: resposta típica de 0,66 s para 0,15 a 0,21 s; a pior de 2,4 s para 0,66 s.
+### Conferência
+967 mesas antigas refazem iguais; API simulada: 36 partidas, 1.108 chamadas, 0 erros; navegador: 6 partidas, 0 erros.
+
+### 21.1 em jogo: mãos para a próxima correção (juntar até 20 a 30 partidas)
+- **Facão em cima do J♣ (chefinho07, 8x4, só o 4♠ na mão): jogada certa, deu errado.** Precisava que corressem 53%; nas mesas reais, com dama ou valete na mesa na última carta, correram 65% ±7 (156 casos). Facão puro na última carta: −2,2 ±2,0 na chance de partida pedindo (139 casos) x −5,7 ±0,3 sem pedir (175). `ml/facao-ultima.js`. Pela carta na mesa, correm: 4 a 7, 96%; dama ou valete, 65%; rei ou ás, 50%; 2 ou 3, 43%.
+- **Pagou truco só com o 6♣ (mesma partida, 8x8): erro.** Ganhava em cerca de 16% e precisava de 22%. A simulação contava que, depois de pagar, ele aumentaria para 6 no blefe e o outro correria; o motor de verdade não faz isso, porque cobra risco e vantagem mínima. Causa: a rede da continuação (`ml/eu-gerar.js`) aprende sem o risco de pedir às cegas. Correção: gravar o valor do pedido já com esse risco e treinar de novo.
+- A mesa b3161eae8a (chefinho07) aparece como 21, mas foi aberta 2 s antes da publicação: a maior parte dos lances é da 21.1.
+- **Zap (7♣) matou o K♥ e pediu truco só com o 6♥ (Adversário, mesa fd0a63b07f, 4x8, 21.1):** o adversário correu. Observação do Gustavo: gastar carta fortíssima em carta fraca entrega que não há outra. Nas mesas reais, depois de manilha em cima de carta até o ás, correram 22 de 40 (55%); o motor previa 69% (`ml/sinal-forte.js`; diferença −14 ±15, indício, não prova). A rede de pessoas só sabe quem ganhou cada vaza, não com que carta. Correção: dar a ela a carta com que o Mestre ganhou as vazas anteriores, treinar de novo e conferir na outra metade das mesas.
+
+## Análise das versões 21 e 21.1 juntas (22/12/2026, dados até 15h42): NÃO sai versão nova, a 21.1 fica
+**Placar às 16h23:** 21 partidas terminadas, 14 vitórias e 7 derrotas (21: 11 a 4; 21.1: 3 a 3); às 15h42 eram 13 a 5. Nas derrotas novas (Fardin 8x15, mizu 7x14) nenhum lance das mãos que custaram 3 ou mais ficou mais de 1,3 ponto abaixo do melhor da conta. API da 21.1: 483 chamadas, metade até 98 ms, pior 351 ms, 0 erros. Há 18 mesas "Adversário" paradas na 1ª mão, abertas em lotes de 6 com as mesmas cartas (16h05, 16h11, 16h15): parecem teste automático de fora, não contam. A mesa b3161eae8a conta como 21, mas foi quase toda jogada pela 21.1.
+### Duas correções ao que este relatório dizia
+1. **Pagar com o 6♣ (chefinho07, 8x8) não foi erro.** Depois de pagar, o motor de verdade aumenta para 6 quando a pessoa mostra de 7 a rei, e as pessoas correm como ele prevê: de 4 a 7 na mesa, previsto 56%, real 64% (55 casos); dama ou valete, 47% e 44% (27); 2 ou 3, 15% e 8% (36). `ml/pediu-e-levou.js`. Pagar valia 49,6 e correr 45,2. A pessoa mostrou um 3 e ele perdeu.
+2. **As metades de mesas "não vistas" estavam trocadas.** O treino separa pelo número da mesa e as conferências separavam pela posição na lista: só 271 de 633 coincidiam. Corrigido em `ml/conferir-reacao.js`, `ml/conferir3.js` e `ml/conferir-real.js`. Refeito com a divisão certa, a previsão da 21.1 continua batendo: truco, correm 66% ou 67% previsto e 66% real.
+### O que as mesas reais dizem da 21.1 (mesas que a rede não viu, `ml/pedido-fraco.js` e `ml/conferir3.js`)
+| pedidos de truco reais | a 21.1 também faria | a 21.1 não faria |
+|---|---|---|
+| carta fraca (até valete) | +5,4 ±1,8 (141) | −1,6 ±1,2 (391) |
+| carta média | +3,6 ±0,9 (252) | −2,3 ±1,3 (441) |
+| manilha | +3,3 ±1,0 (331) | −0,9 ±0,8 (657) |
+
+Em pontos de chance de partida contra a conta do melhor lance sem pedir. Facão com a última carta da pessoa já na mesa rende (+5,5 ±1,7 em 119). Facão abrindo a 1ª ou a 2ª vaza quase não tem caso real para medir. Respostas a pedido que a 21.1 não daria: −7,7 ±1,3 (651).
+### Candidatas testadas e reprovadas (guardadas em `dados/v2/candidata-212/`)
+- **Sinal da carta forte** (a pessoa vê com que carta o Mestre ganhou as vazas anteriores): previsão da reação empatada com a 21.1 (−0,0015 ±0,0055); mão a mão, gente −1,1 ±2,7 e −2,1 ±2,6, Zap +1,8 ±1,8, robôs +1,6 ±2,5, **tudo +0,3 ±1,2** (23.364 mãos). No zap no rei jogaria o 6♥ em 22 de 30. Empate não basta para trocar.
+- **Continuação treinada já com o risco do pedido:** não muda a mão do 6♣, e a premissa era errada (item 1). Não foi à prova de força.
+### Para olhar com mais partidas
+- Aumentar para 6 ou mais com carta fraca: prometia +9,2 e rendeu −2,6 ±4,8, mas são 11 casos.
+- Refazer o sinal da carta forte quando houver mais pedidos depois de manilha (hoje são 84).
+
+## Versão 21.2 (22/12/2026) — NO AR, com o OK do Gustavo (commit 312f144)
+**Mudança única:** o risco cobrado do pedido sem leitura (`cego`, em `mestre3.js`) passa de 0,3 para 0,6. O padrão visto: facão sem carta logo depois de ganhar ou empatar uma vaza, saindo na frente. No histórico, com até 7 na mão depois de ganhar a vaza: −2,2 ±2,2 (158 casos).
+- **Prova (mesmas mãos):** 21.2 menos 21.1: gente −0,3 ±1,2, Zap +0,2 ±0,9, robôs +0,6 ±1,5, **tudo +0,1 ±0,7** (12.356 mãos). Empate: tira blefe às cegas sem perder força; ganho de vitórias não provado.
+- **Por que 0,6 e não mais:** de 0,6 para 1 cortaria 36 pedidos do histórico que renderam +5,3 ±3,4.
+- **Nas mesas da 21 e 21.1:** dos 91 pedidos feitos, deixa de fazer 6 a mais que a 21.1 (resultado deles: −15 pontos na soma, 12 deles numa mão só).
+- **Mãos apontadas, quantas vezes ainda blefa (21.1 → 21.2, em 60):** empate com 4-6 em 7x8: 54 → 2; 4♠ sobre o valete: 42 → 13; zap no rei: 59 → 31; 5♣ em 8x8: 60 → 40. O facão com leitura no 5x8 fica (60).
+- **Sinal da carta forte + 0,6:** −0,3 ±1,6, e cortaria também pedidos que deram +9, +6 e +6. Ficou fora.
+- **Conferência:** 1.014 mesas antigas iguais; API simulada 733 chamadas, 0 erros; no ar, 2 partidas "teste-v21.2", 66 chamadas, 0 erros, resposta típica 0,14 a 0,18 s.
+
+### Primeira partida da 21.2 (22/12/2026, mizu, mesa bbfba829bb, 5x14)
+- **Mão 6 (2x5, vira A♠, tinha 3♥ Q♥ 4♥; ele abriu 5♦):** matou com o 3♥. Conta: 3♥ 43,0%, Q♥ 41,5% a 41,8%. Diferença pequena. Nas mesas (`ml/primeira-morte.js`), as outras versões quase sempre matam com a menor que ganha, então não há amostra para dizer qual é melhor.
+- **Mão 12 (5x8, vira 3♣, sobrou o 7♣):** perdeu a 1ª, ganhou a 2ª, pediu truco; ele aumentou e o Mestre correu (−3). Conta: pedir 38,5%, jogar 29,3%, contando que ele correria em 65%. **O risco de 0,6 quase não age aqui:** é dividido por 1 + lances vistos, e duas cartas jogadas já contam como leitura (sobra 0,06 de folga).
+- **Histórico dessa situação (perdeu a 1ª, ganhou a 2ª, resta até 7):** pedir −7,8 ±3,4 em 84 casos; jogar −5,5 ±0,5 em 370. Correm 46% ±10 (92 pedidos, previsto 53%); só empata com cerca de 53%. Sinal contra o pedido, ainda não provado. Candidato para a próxima análise: carta jogada não valer como leitura inteira.
+- **Mão 13 (mão de onze dele, vira K♦, tinha A♥ J♦ 2♥):** abriu J♦. Conta: 2♥ 26,4%, J♦ 26,2%, A♥ 17,0% (empate). Ele tinha o zap (A♣).
+
+### Ajuste "carta jogada não vale como leitura inteira": TESTADO E REPROVADO (22/12/2026)
+- **De onde saiu o "corre 65%" da mão 12:** pelo 3♥ e J♥ já jogados, 69% de chance de a última carta dele ser de 5 a J, e com essas a pessoa corre 69% a 85%; com K ou A, 54% a 59%; com 3, 27%; com manilha, menos de 10%.
+- **Mesas reais:** dos 866 pedidos do histórico que a 21.2 ainda faria, o ajuste cortaria 35 (peso 0,5) a 76 (peso 0). Esses pedidos renderam +5,6 ±3,5 e +6,4 ±2,4 acima de não pedir: cortar piora.
+- **Contra a rede de pessoas (992 mãos):** peso 0,33: −1,5 ±1,0; peso 0: −2,6 ±1,7. Robôs (502 mãos): +0,1 ±1,0 e −1,2 ±2,5. Contra o Zap não foi medido.
+- **Correção da leitura anterior:** o "pedir −7,8" (perdeu a 1ª, ganhou a 2ª, resta até 7) é quase todo de versões antigas; daqueles pedidos, a 21.2 só faria 4.
+- **Decisão:** fica a 21.2, sem mudança.
+
+## Versão 21.3 (22/12/2026) — NO AR, a pedido do Gustavo (commit 31fc1a2)
+- **Defeito (desde a 21):** na simulação, o adversário com a carta que ganha a mão muitas vezes jogava a outra e perdia. Por isso subir para 6 e pagar 9 pareciam bons (pagar 9 valia 77%; corrigido, 13%). Custou 9 pontos contra gado (M4), tchelinho (M6) e andrescalco (M6).
+- **Por que passou:** o adversário "gente" das provas usava a mesma rede com o mesmo erro. O sinal existia (subir para 6 com carta fraca prometia +9,2 e rendia −2,6) e ficou só anotado.
+- **Correção:** `tolos` em `gente.js`, usada na rede de pessoas, na crença e na continuação do Mestre: quem tem a carta que ganha a joga, não esconde e não corre.
+- **Força contra a 21.2 (796 mãos, prova curta):** gente +9,2 ±7,5, Zap +3,9 ±6,6, robôs +0,5 ±6,9, tudo +5,4 ±4,3.
+- **Não muda:** 5♥ (copas) contra o zap (mesa 27b8f0d6ab M1) ainda paga 6.
+- **Pendente:** a rede `eu` (continuação do Mestre) foi treinada com o defeito; retreinar. Refazer a prova com mais mãos.
+
+### 21.3 x v12 (22/12/2026, 17h53)
+- **Correção da força da 21.3:** com 2.376 mãos novas, 21.2 menos 21.3 = +1,1 ±2,8. O "+5,4" da prova curta não se confirmou: é empate.
+- **v12 menos 21.3, mesmas mãos:** gente −13,5 ±6,2, Zap −7,2 ±8,9, tudo −11,0 ±5,1 (simulação).
+- **Partidas reais:** v12 128/206 = 62% (55 a 68); 21 a 21.3 juntas 21/34 = 62% (45 a 76); só 21.3: 2 em 4.
+- **Pedido com até J na mão:** v12 6,2 por 100 mãos, −3,2 ±2,2; 21.x 7,1 por 100 mãos, −4,1 ±4,5.

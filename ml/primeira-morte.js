@@ -1,0 +1,10 @@
+/* Ele abre a mão com carta que o Mestre ganha com DUAS ou mais cartas de força diferente: matar com a menor que ganha ou com a maior? O que rendeu nas mesas reais, em chance de partida.
+ * Uso: node ml/primeira-morte.js <mesas.json> */
+const fs = require('fs'), R = '../plataforma/'; require(R + 'mestre-tabela.js'); const Mesa = require(R + 'mesa.js'), M = require(R + 'mestre.js'), E = require(R + 'engine.js'), C = JSON.parse(fs.readFileSync(__dirname + '/../dados/v2/chance-partida-meio.json')), W = (a, b) => a >= 12 ? 1 : b >= 12 ? 0 : C[a][b], T = {};
+const f = x => x >= 10 ? 'manilha' : x >= 8 ? '2 ou 3' : x >= 6 ? 'K ou A' : 'ate J';
+for (const s of JSON.parse(fs.readFileSync(process.argv[2]))) { if (/teste/i.test(s.apelido || '')) continue; let g; try { g = Mesa.montar(s).g; } catch (e) { continue; }
+  for (const h of g.record.hands) { if (h.kind !== 'normal' || !h.how) continue; const ev = h.events.filter(e => e.t !== 'deal'); if (!ev[0] || ev[0].t !== 'play' || ev[0].p !== 0 || !ev[0].c || !ev[1] || ev[1].t !== 'play' || ev[1].p !== 1 || !ev[1].c) continue;
+    const mr = (E.cardFromId(h.vira).r + 1) % 10, st = c => M.s14(E.cardFromId(c), mr), a = st(ev[0].c), m = h.start[1].map(st).sort((x, y) => x - y), g2 = [...new Set(m.filter(x => x > a))], j = st(ev[1].c); if (g2.length < 2 || j <= a) continue;
+    const [pb, pa] = h.scoreBefore, x = h.winner === 1 ? h.points : -h.points, d = W(pa + Math.max(x, 0), pb + Math.max(-x, 0)) - W(pa, pb), k0 = j === g2[0] ? 'menor que ganha' : j === g2.at(-1) ? 'maior' : 'do meio';
+    for (const k of ['todas | ' + k0, 'maior carta ' + f(g2.at(-1)) + ', a menor que ganha ' + f(g2[0]) + ' | ' + k0, 'versao ' + (s.mv >= 21 ? '21+' : 'antigas') + ' | ' + k0]) { const z = T[k] = T[k] || [0, 0, 0, 0]; z[0]++; z[1] += d; z[2] += d * d; if (h.winner === 1) z[3]++; } } }
+for (const k of Object.keys(T).sort()) { const [n, d, q, w] = T[k], me = d / n; if (n >= 5) console.log(k.padEnd(66), String(n).padStart(4), 'ganhou a mao', (100 * w / n).toFixed(0) + '%', '| chance de partida', (100 * me).toFixed(1), '±' + (196 * Math.sqrt((q / n - me * me) / n)).toFixed(1)); }

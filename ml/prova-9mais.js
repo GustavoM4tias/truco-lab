@@ -1,0 +1,5 @@
+/* 20 x 20.1 contra gente simulada, começando com o adversário em 9 ou 10. Uso: node ml/prova-9mais.js <gente.json> <semente> <segundos> <saida> (MESTRE2_BIN = 20.1) */
+const fs = require('fs'), R = '../plataforma/'; require(R + 'mestre-tabela.js'); const M = require(R + 'mestre.js'), E = require(R + 'engine.js'), H = require('./humano.js'), [, , f, s, t, o] = process.argv, w = JSON.parse(fs.readFileSync(f)), T0 = Date.now(), r = [];
+for (let n = 0; Date.now() - T0 < t * 1000; n++) { const x = []; for (const v2 of [1, 2]) { M.TILT.v2 = v2; const k = s + '-' + n, g = new E.Game({ seed: k, firstMao: n & 1 }); g.score[0] = 9 + (n >> 1) % 2; g.score[1] = (n >> 2) % 11; g.start(); const a = E.rngFrom(E.sha256('a' + k)), h = H.criar(w, E.rngFrom(E.sha256('b' + k))), m = M.newMem(null);
+  while (!g.over) { if (g.h.phase === 'handover') { g.act(0, { type: 'next' }); continue; } const p = g.h.turn, v = g.viewFor(p); let c = p ? M.decide(v, a, m) : h.decide(v); if (!g.isLegal(p, c)) c = g.legal(p)[0]; g.act(p, c); } x.push(g.matchWinner); } r.push(x); }
+fs.writeFileSync(o, JSON.stringify(r));
