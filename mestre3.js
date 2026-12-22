@@ -15,7 +15,7 @@
    * [parcela, a mais para pagar, a mais para pedir ou aumentar]. O que ele faz na partida diz qual é. */
   const VAR = [[0.7, 0, 0], [0.15, 1.6, -0.6], [0.15, -0.7, -0.9]];
   function usar(gente, w, vari) { if (gente) { const X = vari || VAR; G = Object.assign({}, gente, { n0: gente.pi.length, X, pi: X.flatMap(x => gente.pi.map(p => p * x[0])) }); PR = null; } if (w) WT = w; }
-  function garantir() { if (G) return true; try { const d = NODE ? require('./mestre3-dados.js') : root.TrucoMestre3Dados; usar(d.gente, d.chance); return true; } catch (e) { return false; } }
+  function garantir() { if (G) return true; try { const d = NODE ? require('./mestre3-dados.js') : root.TrucoMestre3Dados; usar(d.gente, d.chance, d.vari); if (d.eu) usarEu(d.eu); return true; } catch (e) { return false; } }
   const W = (a, b) => a >= 12 ? 1 : b >= 12 ? 0 : WT ? WT[a][b] : M.wq(a, b);
 
   /* rede de pessoas, todos os estilos de uma vez */
@@ -65,8 +65,18 @@
     const h = s.h[p], tb = s.t[1 - p], l = []; for (let i = 0; i < h.length; i++) if ((!i || h[i] !== h[i - 1]) && !(i && tb !== null && h[i] < tb)) l.push(i);
     if (s.res.length && tb !== null && h[0] < tb) l.push(3); if (!s.kind && s.lr !== p && s.v < 4) l.push(4); return l;
   };
+  /* minha continuação aprendida com o próprio motor (ml/eu-gerar.js + ml/eu-treinar.py): situação -> chance de cada lance. Sem ela, vale a estratégia da 2.0. */
+  let CORTE = 0.1, EU = null; /* CORTE: na simulação, lance que a rede acha pior que essa fração do melhor não é jogado (1 = joga sempre o melhor, como o motor faz de verdade) */ const HE = new Float64Array(128), QE = new Float64Array(9);
+  function usarEu(w) { if (!w) { EU = null; return; } const Hn = w.b1.length, D = w.W1[0].length, W1 = new Float64Array(D * Hn), W2 = new Float64Array(9 * Hn), Dk = new Float64Array(9 * D); for (let i = 0; i < D; i++) for (let j = 0; j < Hn; j++) W1[i * Hn + j] = w.W1[j][i]; for (let k = 0; k < 9; k++) { for (let j = 0; j < Hn; j++) W2[k * Hn + j] = w.W2[k][j]; for (let i = 0; i < D; i++) Dk[k * D + i] = w.D[k][i]; } EU = { H: Hn, D, W1, W2, Dk, b1: Float64Array.from(w.b1), b2: Float64Array.from(w.b2) }; }
+  function euRede(s, p, l, rng) {
+    const q = EU, x = H.feats(visao(s, p), s.h[p]), resp = s.pend >= 0; let n = 0; for (let i = 0; i < q.D; i++) if (x[i] !== 0) IDX[n++] = i;
+    for (let j = 0; j < q.H; j++) HE[j] = q.b1[j]; for (let y = 0; y < n; y++) { const i = IDX[y], z = x[i], o = i * q.H; for (let j = 0; j < q.H; j++) HE[j] += q.W1[o + j] * z; } for (let j = 0; j < q.H; j++) HE[j] = Math.tanh(HE[j]);
+    let mx = -1e9, t = 0; for (let i = 0; i < l.length; i++) { const a = resp && l[i] < 2 ? 6 + l[i] : l[i], o = a * q.H, d = a * q.D; let v = q.b2[a]; for (let j = 0; j < q.H; j++) v += q.W2[o + j] * HE[j]; for (let y = 0; y < n; y++) v += q.Dk[d + IDX[y]] * x[IDX[y]]; QE[i] = v; if (v > mx) mx = v; }
+    if (!rng) { const o = new Float64Array(l.length); for (let i = 0; i < l.length; i++) t += o[i] = Math.exp(QE[i] - mx); for (let i = 0; i < l.length; i++) o[i] /= t; return o; }
+    for (let i = 0; i < l.length; i++) { const e = Math.exp(QE[i] - mx); QE[i] = e < CORTE ? 0 : e; t += QE[i]; } let u = rng() * t; for (let i = 0; i < l.length; i++) { u -= QE[i]; if (QE[i] && u <= 0) return l[i]; } return l[0];
+  }
   function euSigo(s, p, rng) { // minha continuação nas simulações: estratégia treinada
-    const l = legais(s, p); if (l.length === 1) return l[0];
+    const l = legais(s, p); if (l.length === 1) return l[0]; if (EU) return euRede(s, p, l, rng);
     const q = V.pesos(s, p); let t = 0; if (q) for (const a of l) t += q[a];
     if (t > 0) { let mx = 0; for (const a of l) if (q[a] > mx) mx = q[a]; let u = 0; for (const a of l) if (q[a] >= 0.25 * t || q[a] === mx) u += q[a]; u *= rng(); for (const a of l) if (q[a] >= 0.25 * t || q[a] === mx) { u -= q[a]; if (u <= 0) return a; } return l[0]; }
     if (s.pend >= 0) { const h = s.h[p]; return h.length && h[h.length - 1] >= 10 ? 0 : 1; }
@@ -74,6 +84,22 @@
   }
   function pessoa(s, p, k, rng) { const hs = s.h[p], v = visao(s, p); HV = hs.length; const q = chances(base(v, hs), k, P9); let u = rng(), a = 0; for (let i = 0; i < 9; i++) if (q[i]) { a = i; u -= q[i]; if (u < 0) break; } return a === 6 ? 0 : a === 7 ? 1 : a; }
   function joga(s, me, k, rng) { for (let n = 0; s.fim < 0 && n < 40; n++) { const p = s.pend >= 0 ? 1 - s.pend : s.vez; passo(s, p, p === me ? euSigo(s, p, rng) : pessoa(s, p, k, rng)); } const a = s.sc[me], b = s.sc[1 - me]; return s.fim === me ? W(a + s.pts, b) : s.fim === 1 - me ? W(a, b + s.pts) : W(a, b); }
+
+  /* Plano da mão: em vez de supor como eu seguiria, cada ponto futuro em que eu volto a decidir (identificado só pelo que se vê na mesa) guarda o que cada lance rendeu.
+   * Fase 1 (aprende = true): experimenta, começando pelos lances que a rede acha bons. Fase 2: segue o melhor lance achado e mede, com sorteios novos. */
+  const CP = 0.15, MINP = 10;
+  function noPlano(arv, ch, s, me) { let no = arv.get(ch); if (!no) { const l = legais(s, me); no = { l, n: 0, N: new Float64Array(l.length), Q: new Float64Array(l.length), p: l.length > 1 ? euRede(s, me, l, null) : null }; arv.set(ch, no); } return no; }
+  function jogaPlano(s, me, k, rng, arv, ch, aprende) {
+    const cam = aprende ? [] : null;
+    for (let n = 0; s.fim < 0 && n < 40; n++) { const p = s.pend >= 0 ? 1 - s.pend : s.vez; let a;
+      if (p === me) { const no = noPlano(arv, ch, s, me); let b = 0;
+        if (no.l.length > 1) { if (aprende) { let mx = -1e9; const sq = CP * Math.sqrt(no.n + 1); let tq = 0; for (let i = 0; i < no.l.length; i++) tq += no.Q[i]; const md = no.n ? tq / no.n : 0; for (let i = 0; i < no.l.length; i++) { const v = (no.N[i] ? no.Q[i] / no.N[i] : md) + sq * (no.p[i] * 0.8 + 0.2 / no.l.length) / (1 + no.N[i]); if (v > mx) { mx = v; b = i; } } cam.push(no, b); }
+          else { const z = no.n >= MINP ? no.N : no.p; for (let i = 1; i < no.l.length; i++) if (z[i] > z[b]) b = i; } }
+        a = no.l[b]; ch += '/' + a; passo(s, p, a);
+      } else { a = pessoa(s, p, k, rng); const c = s.pend < 0 && a < 3 ? s.h[p][a] : -1; ch += '.' + (c >= 0 ? 'c' + c : a); passo(s, p, a); } }
+    const a = s.sc[me], b = s.sc[1 - me], x = s.fim === me ? W(a + s.pts, b) : s.fim === 1 - me ? W(a, b + s.pts) : W(a, b);
+    if (cam) for (let i = 0; i < cam.length; i += 2) { const no = cam[i], j = cam[i + 1]; no.n++; no.N[j]++; no.Q[j] += x; } return x;
+  }
 
   /* refaz a mão pelos acontecimentos à vista; devolve o estado e o peso de cada (cartas dele, estilo) */
   function crenca(ev, info, prior) { // info: me, mr, vira, minhas (3 cartas iniciais), mao, kind, sc
@@ -120,11 +146,13 @@
     const sorteia = u => { u *= t; let lo = 0, hi = ac.length - 1; while (lo < hi) { const q = (lo + hi) >> 1; if (ac[q] > u) hi = q; else lo = q + 1; } return lo; };
     const onze = view.phase === 'onze', L = onze ? [8] : legais(c.s, me), soma = L.map(() => 0), q2 = L.map(() => 0), vivos = L.map(() => true); let n = 0;
     if (L.length === 1 && !onze) return { L, val: [0], s: c.s, n: 0 };
-    if (o.soLer) return null;
-    const cx = L.map(() => 0), RODADA = 60;
-    while (n < N) { for (let r = 0; r < RODADA; r++) { const j = sorteia((r + rng()) / RODADA), i = Math.floor(j / c.K), k = j % c.K; for (let a = 0; a < L.length; a++) if (vivos[a]) { const s = copia(c.s); s.h[op] = c.hop[i]; if (!onze) passo(s, me, L[a]); const x = joga(s, me, k, rng); soma[a] += x; q2[a] += x * x; cx[a]++; } } n += RODADA;
+    if (o.soLer) return null; CORTE = o.corte === undefined ? 1 : o.corte;
+    let nCor = 0, sCor = 0, nPag = 0, sPag = 0; // pedido meu: quanto vale se ele corre e se ele não corre
+    const cx = L.map(() => 0), RODADA = 60, arv = EU && o.plano ? new Map() : null;
+    if (arv) { const NP = o.np || N; for (let r = 0; r < NP; r++) { const j = sorteia((r % RODADA + rng()) / RODADA), i = Math.floor(j / c.K), k = j % c.K; for (let a = 0; a < L.length; a++) { const s = copia(c.s); s.h[op] = c.hop[i]; if (!onze) passo(s, me, L[a]); jogaPlano(s, me, k, rng, arv, '' + a, true); } } }
+    while (n < N) { for (let r = 0; r < RODADA; r++) { const j = sorteia((r + rng()) / RODADA), i = Math.floor(j / c.K), k = j % c.K; for (let a = 0; a < L.length; a++) if (vivos[a]) { const s = copia(c.s); s.h[op] = c.hop[i]; if (!onze) passo(s, me, L[a]); const vb = PTS[s.v], x = arv ? jogaPlano(s, me, k, rng, arv, '' + a, false) : joga(s, me, k, rng); soma[a] += x; q2[a] += x * x; cx[a]++; if (L[a] === 4) { if (s.fim === me && s.pts === vb) { nCor++; sCor += x; } else { nPag++; sPag += x; } } } } n += RODADA;
       const md = soma.map((x, a) => x / cx[a]), b = md.reduce((z, x, a) => vivos[a] && (z < 0 || x > md[z]) ? a : z, -1); let v = 0; for (let a = 0; a < L.length; a++) if (vivos[a]) { if (a !== b && md[b] - md[a] > 3 * Math.sqrt((q2[a] / cx[a] - md[a] ** 2 + q2[b] / cx[b] - md[b] ** 2) / n + 1e-9)) vivos[a] = false; else v++; } if (v < 2 && !onze) break; }
-    return { L, val: soma.map((x, a) => x / cx[a]), vivos, s: c.s, n, c };
+    return { L, val: soma.map((x, a) => x / cx[a]), vivos, s: c.s, n, c, cego: nCor && nPag ? Math.max(0, sCor / nCor - sPag / nPag) : 0 };
   }
   function decide(view, rng, mem, o) {
     o = o || {}; if (view.phase === 'reveal') return { type: 'hide' }; if (!garantir()) return null;
@@ -133,7 +161,9 @@
     if (view.phase === 'onze') return { type: r.val[0] > W(view.score[me], view.score[op] + 1) ? 'go' : 'fold' };
     if (view.phase === 'response' && view.score[op] + view.value >= 12 && r.L.length) r.val = r.val.map((x, i) => r.L[i] === 1 ? -1 : x); // correr já perde a partida
     if (cert.win && view.phase === 'response') r.val = r.val.map((x, i) => r.L[i] === 1 ? -1 : x);
-    let b = 0; const pen = o.pen === undefined ? 0.02 : o.pen, /* pedir ou aumentar só com vantagem clara na conta */ vv = r.val.map((x, i) => !r.vivos || r.vivos[i] ? x - (r.L[i] === 4 ? pen : 0) : -2); for (let i = 1; i < vv.length; i++) if (vv[i] > vv[b]) b = i;
+    /* leitura: cada lance dele nesta mão conta. Sem leitura, a previsão de quantas vezes ele corre vale menos; se ser pago é ruim para mim, o pedido precisa compensar esse risco */
+    const lidos = view.ev.filter(e => e.p === op && (e.t === 'play' || e.t === 'raise' || e.t === 'accept')).length, risco = (o.cego === undefined ? 0.3 : o.cego) / (1 + lidos) * (r.cego || 0);
+    let b = 0; const pen = risco + (o.pen === undefined ? 0.02 : o.pen), /* pedir ou aumentar só com vantagem clara na conta */ vv = r.val.map((x, i) => (o.velho && r.vivos && !r.vivos[i] ? -2 : x - (r.L[i] === 4 ? pen : 0))); /* lance descartado cedo também conta: senão o pedido escapa da vantagem mínima */ for (let i = 1; i < vv.length; i++) if (vv[i] > vv[b]) b = i;
     const a = r.L[b]; if (view.phase === 'response') return { type: a === 0 ? 'accept' : a === 1 ? 'run' : 'raise' };
     if (a === 4 && tem('raise')) return { type: 'raise' };
     const ord = view.hand.map((c, i) => ({ i, s: s14(c, view.manilha) })).sort((x, y) => x.s - y.s); return a === 3 ? { type: 'play', index: ord[0].i, cov: true } : { type: 'play', index: ord[Math.min(a, ord.length - 1)].i };
@@ -141,6 +171,6 @@
   /* lance já gravado na mesa: só aprende o estilo dele, sem decidir de novo */
   const observar = (view, mem) => { if (garantir() && view.phase !== 'reveal') avaliar(view, null, mem, { soLer: true }); };
   const criar = (rng, o) => { const mem = {}; return { decide: v => decide(v, rng, mem, o) }; };
-  const api = { decide, observar, avaliar, criar, usar, crenca, st, W };
+  const api = { decide, observar, avaliar, criar, usar, usarEu, crenca, st, W };
   if (NODE) module.exports = api; else root.TrucoMestre3 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
