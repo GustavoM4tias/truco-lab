@@ -20,7 +20,6 @@
   const M = NODE ? require('./mestre.js') : root.TrucoMestre;
   const { RANKS, SUITS, LEVEL_NAME, cardFromId, makeDeck, manilhaRank } = E;
   const NAIPE = { o: '♦', e: '♠', c: '♥', p: '♣', '♦': '♦', '♠': '♠', '♥': '♥', '♣': '♣' };
-  const V3 = () => NODE ? require('./mestre3.js') : root.TrucoMestre3;
   const ORD = ['1ª', '2ª', '3ª'];
 
   function carta(x) {
@@ -50,7 +49,7 @@
     });
     const rng = E.rngFrom(E.sha256('mesa:' + st.id + ':mestre')), mem = M.newMem(null); // sem memória de outras partidas: a mesa é refeita do zero a cada lance e precisa dar sempre o mesmo resultado
     const feed = [];
-    let corte = 0, hi = 0, ai = 0, ei = 0, precisa = 'mao';
+    let corte = 0, hi = 0, ai = 0, precisa = 'mao';
     g.on(ev => { const t = texto(ev, [nomes[0], st.jogador || 'Jogador'], g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'jogador' : 'adversario' }, t)); });
     const fecharMao = () => { // troca as cartas de enfeite do adversário pelo que realmente se viu
       const rec = g.h.rec, m = maos[hi];
@@ -68,17 +67,13 @@
         fecharMao();
         if (ai < maos[hi].acts.length) throw new Error('há lances informados depois do fim da mão ' + (hi + 1));
         if (hi + 1 >= maos.length) { precisa = 'mao'; break; }
-        g.act(0, { type: 'next' }); hi++; ai = 0; ei = 0; continue;
+        g.act(0, { type: 'next' }); hi++; ai = 0; continue;
       }
       if (h.phase === 'reveal') { g.act(h.turn, { type: 'hide' }); continue; }
       if (h.turn === 1) {
-        const eu = st.v3 ? (maos[hi].eu = maos[hi].eu || []) : null, ja = eu && eu[ei];   // a partir da versão 21 cada lance do Mestre fica gravado na mesa
-        let a;
-        if (ja) { a = { type: ja[0] }; if (ja[0] === 'play') { a.index = g.h.hands[1].findIndex(c => c.id === ja[1]); if (ja[2]) a.cov = true; } V3().observar(g.viewFor(1), mem); }
-        else a = M.decide(g.viewFor(1), eu ? E.rngFrom(E.sha256('mesa:' + st.id + ':' + hi + ':' + ei)) : rng, mem);
+        let a = M.decide(g.viewFor(1), rng, mem);
         if (!g.isLegal(1, a)) a = g.legal(1)[0];
-        if (eu && !ja) eu.push(a.type === 'play' ? [a.type, g.h.hands[1][a.index].id].concat(a.cov ? [1] : []) : [a.type]);
-        ei++; g.act(1, a); continue;
+        g.act(1, a); continue;
       }
       const acts = maos[hi].acts;
       if (ai >= acts.length) { precisa = 'jogada'; break; }
@@ -186,7 +181,7 @@
     const acao = String(b.acao || '').toLowerCase();
     if (acao === 'nova') {
       const c = String(b.comeca || 'adversario').toLowerCase();
-      st = { v: 1, mv: M.VERSAO, v3: 1, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      st = { v: 1, mv: M.VERSAO, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
       return Object.assign({ estado: st }, foto(st));
     }
     if (!st) throw new Error('mesa não encontrada');

@@ -7,7 +7,7 @@ const feitas = new Map();   // refazer a partida custa conta: a mesma mesa sem l
 function retrato(st, chave) {
   const g = feitas.get(st.id);
   if (g && g.chave === chave) return g.foto;
-  let f; try { f = Mesa.foto(Object.assign({}, st, { jogador: 'Mestre' })).foto; } catch (e) { f = { id: st.id, apelido: st.apelido, erro: String(e.message || e), historico: [], placar: { adversario: 0, jogador: 0 } }; }
+  let f; try { if (st.mv > M.VERSAO) throw new Error('feita com a versão ' + st.mv + ' do Mestre, que saiu do ar'); f = Mesa.foto(Object.assign({}, st, { jogador: 'Mestre' })).foto; } catch (e) { f = { id: st.id, apelido: st.apelido, erro: String(e.message || e), historico: [], placar: { adversario: 0, jogador: 0 } }; }
   if (feitas.size > 200) feitas.clear();
   feitas.set(st.id, { chave, foto: f }); return f;
 }

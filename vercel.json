@@ -1,4 +1,4 @@
 {
   "regions": ["gru1"],
-  "functions": { "api/*.js": { "maxDuration": 20, "includeFiles": "{engine,bots,mestre,mestre-conta,mestre-tabela,mestre2,mestre2-tabela,mestre2-tabela-201,mestre3,mestre3-dados,gente,mesa,mesas-painel}.js" } }
+  "functions": { "api/*.js": { "maxDuration": 20, "includeFiles": "{engine,bots,mestre,mestre-tabela,mesa,mesas-painel}.js" } }
 }

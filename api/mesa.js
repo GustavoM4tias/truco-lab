@@ -5,6 +5,8 @@
  * GET  /api/mesa           últimas mesas */
 require('../mestre-tabela.js');
 const Mesa = require('../mesa.js');
+const { VERSAO } = require('../mestre.js');
+const ANTIGA = 'mesa de uma versão do Mestre que saiu do ar; comece uma nova'; // versões 13 a 21.3: o motor delas não está mais no site
 const { preparar, limpo } = require('./_db.js');
 const { ehAdmin } = require('./_auth.js');
 module.exports = async (req, res) => {
@@ -36,6 +38,7 @@ module.exports = async (req, res) => {
       if (!id) return fim(200, await q`select id, apelido, fim, criada, atualizada from mesas order by atualizada desc limit 30`);
       const st = await ler(id);
       if (!st) return fim(404, { erro: 'mesa não encontrada' });
+      if (st.mv > VERSAO) return fim(400, { erro: ANTIGA });
       return fim(200, Mesa.foto(st).foto);
     }
     if (req.method !== 'POST') return fim(405, { erro: 'método não aceito' });
@@ -43,6 +46,7 @@ module.exports = async (req, res) => {
     const nova = String(b.acao || '').toLowerCase() === 'nova';
     const st = nova ? null : await ler(b.id);
     if (!nova && !st) return fim(404, { erro: 'mesa não encontrada' });
+    if (st && st.mv > VERSAO) return fim(400, { erro: ANTIGA });
     let r;
     try { r = Mesa.aplicar(st, b); } catch (e) { return fim(400, { erro: String(e.message || e) }); }
     const e = r.estado, js = JSON.stringify(e);

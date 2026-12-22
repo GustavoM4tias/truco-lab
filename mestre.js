@@ -17,7 +17,6 @@
   const E = NODE ? require('./engine.js') : root.TrucoEngine;
   const B = NODE ? require('./bots.js') : root.TrucoBots;
   const { resolveResults, LEVELS, makeDeck } = E;
-  let CT = null; try { CT = NODE ? require('./mestre-conta.js') : root.TrucoConta; } catch (e) { CT = null; } // motor por conta (versão 15)
 
   /* ---------- abstração (compartilhada com o treino) ---------- */
   const NA = 5;                         // ações: 0,1,2 = carta (da menor p/ a maior) · 3 = menor coberta · 4 = pedir
@@ -179,17 +178,9 @@
    *  - aceita quase tudo             -> blefo menos e peço mais com mão forte;
    *  - quase nunca pede              -> quando pede, respeito mais (corro mais);
    *  - pede toda hora                -> pago mais. */
-  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8, v1: 0.02, v0: 1, fB: 0.7, om: 0.02, d2: 1, wb: 0.5, e2: 1, g2: 1, oe: 1, pe: 0, wt: 0.30, l1: 0.08, g1: 0, pk: 0.65, pq: 1.8, c1: 0, dc: 1, r6: 0, rb: 0, rl: 0.35, pu: 0, p6: 0.8, ct: 0, cg: 1, cp: 1, ap: 0.1, v2: 0, v3: 1, lk: 4 };
+  const TILT = { eq: 1, lam: 6, kap: 1.5, beta0: 0.25, on: 1, pf: 0.5, w: 3, fHi: 0.65, k1: 0, k2: 2, k3: 0.6, rho0: 0.48, w2: 3, k4: 2, k5: 4, qLo: 0.8, qHi: 1.4, pT: 0.55, bc: 1, bk: 2, fv: 4, dv: 1, bf: 1, br: 0, pm: 1, pl: 0.3, pg: 2, bmax: 0.9, bl: 1, bs: 0.5, mc: 1, mp: 16, ma: 3, fa: 1, sf: 0.5, xb: 0.25, qd: 0, sp: 1.8, v1: 0.02, v0: 1, fB: 0.7, om: 0.02, d2: 1, wb: 0.5, e2: 1, g2: 1, oe: 1, pe: 0, wt: 0.30, l1: 0.08, g1: 0, pk: 0.65, pq: 1.8, c1: 0 };
   /* 19/12/2026, versão 12 (laudo das 58 partidas da v11): oe (mão de onze pela conta de cartas; o estimador antigo errava ~8 pontos conforme quem abre) com om 0,02;
    * pk (truco com 65%+ na conta de cartas não se corre); l1 (abrindo a 1ª vaza, fica de fora a carta 8+ pontos abaixo da melhor na conta). */
-  /* 20/12/2026, versão 13 (laudo das 206 partidas da v12): r6 (só aumenta para 6+ com 80% na conta de cartas: em 32 aumentos sem isso, 1 corrida);
-   * rb/rl (truco com mão fraca só respondendo a 1ª vaza ou com a mão perdida na última carta); pu 0 (última carta na mesa: volta a regra mista de pagar);
-   * dc (carta coberta se ganha com a menor carta). */
-  /* 21/12/2026, versão 14: a 13 fez 60 de 117 (51%) contra 128 de 206 (62%) da 12. Volta a base da 12 (r6 0, rb 0: aumentos e trucos fracos como antes),
-   * ficam dc e pu 0, entra p6 (aumento para 6+ com 80% na conta de cartas não se corre). */
-  /* 21/12/2026, versão 15: ct 1 = motor por conta (mestre-conta.js). A tabela do treino e o sorteio saem das decisões de carta, pedir, pagar e correr;
-   * ficam a mão de onze (já era conta) e as certezas. Com ct 0 (versões 1 a 14) nada muda.
-   * Versão 16 (mesmo dia): cg 1 = com chance igual entre ganhar e entregar a vaza, ganha com a menor carta que ganha (quem faz a 1ª leva o empate). */
   /* 17/12/2026, das mesas da API: k5 1,6→4 e w2 6→3 (paga mais cedo quem pede truco toda hora), sf (não paga sem chance),
    * xb (não aumenta em cima do pedido dele com a mão morta).
    * 17/12/2026, 2ª rodada, de 393 mãos reais: sp (truco de quem pede pouco é de verdade: só paga com chance >= 1,8x a mínima) e qHi 1,25→1,4.
@@ -198,7 +189,7 @@
    * 17/12/2026, 4ª rodada (566 mãos reais): fB 0,7 (pedido com mão fraca, mas não perdida: de 45, o adversário pagou 21 e o Mestre ganhou 1).
    * 17/12/2026, 5ª rodada: om 0,06 (mão de onze: só joga com 6 pontos de chance acima do mínimo da conta).
    * ANTES[n] = valores da versão n do Mestre, para refazer mesas criadas com ela (mesa.js, campo mv). */
-  const ANTES = { 1: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 2: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 3: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v1: 0, v0: 0 }, 4: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v0: 0 }, 5: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4 }, 6: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0 }, 7: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0.06 }, 8: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, om: 0.06 }, 9: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0, e2: 0 }, 10: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0 } , 11: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, oe: 0, pk: 0, l1: 0, om: 0.10 }, 12: { v2: 0, ap: 0, ct: 0, p6: 0, dc: 0, r6: 0, rb: 0, pu: 1 }, 13: { v2: 0, ap: 0, ct: 0, p6: 0, r6: 0.8, rb: 0.5 }, 14: { v2: 0, ap: 0, ct: 0 }, 15: { v2: 0, ap: 0, ct: 1, cg: 0, cp: 0 }, 16: { v2: 0, ap: 0, ct: 1, cp: 0 }, 17: { v2: 0, ap: 0, ct: 1 }, 18: { v2: 0, ap: 0 }, 19: { v2: 0 }, 20: { v2: 1 }, 20.1: { v2: 2 } }, VERSAO = 21.3; for (const k in ANTES) ANTES[k].v3 = 0;
+  const ANTES = { 1: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, k5: 1.6, w2: 6, sf: 0, xb: 1, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 2: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, sp: 0, qHi: 1.25, v1: 0, v0: 0 }, 3: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v1: 0, v0: 0 }, 4: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4, v0: 0 }, 5: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0, fB: 0.4 }, 6: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0 }, 7: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, d2: 0, om: 0.06 }, 8: { oe: 0, pk: 0, l1: 0, g2: 0, e2: 0, wb: 1, om: 0.06 }, 9: { oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0, e2: 0 }, 10: { oe: 0, pk: 0, l1: 0, om: 0.10, g2: 0 } , 11: { oe: 0, pk: 0, l1: 0, om: 0.10 } }, VERSAO = 12;
   try { if (NODE && process.env.MESTRE_TILT) Object.assign(TILT, JSON.parse(process.env.MESTRE_TILT)); } catch (e) { }
   /* ---------- risco pelo placar ----------
    * WM[a][b] = chance de ganhar a PARTIDA com o placar a (meu) x b (dele), entre jogadores iguais
@@ -285,15 +276,7 @@
   function decide(view, rng, mem) {
     if (!mem || !TILT.on) return decideCore(view, rng, null);
     observe(view, mem);
-    if (TILT.v3) {                                                 // versão 21: calcula na hora com as cartas prováveis dele (mestre3.js)
-      const V3 = NODE ? require('./mestre3.js') : root.TrucoMestre3, a3 = V3 && V3.decide(view, rng, mem);
-      if (a3) { if (a3.type === 'raise' && view.phase === 'turn') { mem.myRaise = view.handNo; mem.myBluff = false; mem.myAhead = false; } return a3; }
-    }
-    let a = decideCore(view, rng, mem);
-    if (TILT.v2) {                                                 // versões 20 (v2 = 1) e 20.1 (v2 = 2): estratégia treinada contra pessoas (mestre2.js); onde ela não sabe, vale o lance acima
-      const V2 = NODE ? require('./mestre2.js') : root.TrucoMestre2;
-      if (V2) { const b = V2.escolher(view, rng, a, mem); if (b !== a) { a = b; if (a.type === 'raise' && view.phase === 'turn' && certainty(view).lose) a.blefe = true; } }
-    }
+    const a = decideCore(view, rng, mem);
     if (a.type === 'raise' && view.phase === 'turn') { mem.myRaise = view.handNo; mem.myBluff = !!a.blefe; mem.myAhead = view.score[view.me] - view.score[1 - view.me] >= 3; }
     return a;
   }
@@ -386,50 +369,8 @@
     return { p: n ? tot / n : 0, porCarta: minhaVez ? ord.map((o, i) => ({ i: o.i, p: por[i] / n })) : null };
   }
   const estW = (view, rng) => TILT.pe ? (view._ct !== undefined ? view._ct : (view._ct = conta(view).p)) : B.estimate(view, rng, 120).win;
-  /* Versão 19: situação completa da decisão, em números, para os modelos aprendidos nas mesas reais (ml/aprender-pedidos.js).
-   * Treino e jogo usam esta mesma função. ms = o que já vi do adversário NESTA partida, antes da decisão. */
-  const NOMES_SIT = ['base', 'chance', 'vaza2', 'vaza3', 'minhaNaMesa', 'deleNaMesa', 'forcaDele', 'forcaMinha', 'ganhei1', 'perdi1', 'meuPlacar', 'placarDele', 'elePede', 'eleCorre', 'chance*minha', 'chance*vaza3', 'minha*vaza3', 'chance*elePede', 'forcaDele*chance', 'cartasNaMao', 'frente', 'aposta', 'chance*aposta'];
-  function situacao(view, ms) {
-    let p; try { p = conta(view).p; } catch (e) { return null; }
-    if (!(p >= 0)) return null;
-    const me = view.me, opp = 1 - me, ri = view.roundIdx, pl = (view.rounds[ri] && view.rounds[ri].plays) || [], m = ms || {};
-    const mine = pl[me] && !pl[me].cov ? 1 : 0, his = pl[opp] && !pl[opp].cov && !pl[me] ? 1 : 0;
-    const hs = his ? s14(pl[opp].c, view.manilha) / 13 : 0, mi = mine ? s14(pl[me].c, view.manilha) / 13 : 0;
-    const r0 = view.results[0], v3 = ri === 2 ? 1 : 0;
-    const q = Math.min(1.5, ((m.oppRaises || 0) + 0.48 * 3) / ((m.hands || 0) + 3)), fr = ((m.R || 0) + 1) / ((m.R || 0) + (m.A || 0) + 2);
-    const a = view.score[me] / 12, b = view.score[opp] / 12, ap = (view.phase === 'response' && view.pending ? view.pending.level : view.value) / 12;
-    return [1, p, ri === 1 ? 1 : 0, v3, mine, his, hs, mi, r0 === me ? 1 : 0, r0 === opp ? 1 : 0, a, b, q, fr, p * mine, p * v3, mine * v3, p * q, hs * p, view.hand.length / 3, Math.max(-1, Math.min(1, (a - b) * 2)), ap, p * ap];
-  }
-  let ULTS = null;
-  /* Números aprendidos nas mesas reais por ml/aprender-pedidos.js (um peso por item de NOMES_SIT). Só valem com ap 1 (versão 19). */
-  const PED = /*PEDIDOS*/{"PAGAR":[-1.0043,0.9537,0.0747,0.0579,-0.4486,0.0823,0.0701,0.1536,-0.4138,-0.0014,0.1146,-0.0053,0.2085,-0.062,-0.1976,0.1618,-0.4256,0.7921,0.1872,0.0858,0.4769,0.1789,0.6199],"PEDE6":[-1.4098,2.6455,0.2867,-0.0975,0,-0.2728,0.1834,0,0.0655,-0.1922,0.3947,-0.2642,-0.7889,-0.0632,0,0.4269,0,0.7741,0.7864,-0.0444,0.6216,0.0215,-0.0262],"SEM6":[-0.861,1.256,0.0352,0.1355,0,0.1184,-0.2443,0,-0.0167,0.1058,-0.1318,0.0375,0.0519,-0.1618,0,-0.2606,0,0.6281,-0.0569,-0.1089,0.1833,-0.1758,0.1],"_mesas":684}/*FIM-PEDIDOS*/;
-  const somaP = (w, x) => { let t = 0; for (let i = 0; i < w.length; i++) t += w[i] * x[i]; return t; };
-  const logi = (w, x) => 1 / (1 + Math.exp(-somaP(w, x)));
-  const phi = z => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
-  /* Pagar um aumento para 6 ou mais: chance aprendida de ganhar a mão pagando, nesta situação inteira, contra a chance
-   * mínima que o placar pede. Devolve por quanto multiplicar a vontade de pagar da tabela (1 = não mexe; vai a 0 quando
-   * o histórico diz, com folga, que pagar perde). No truco (3) o histórico não mostrou ganho em mexer: fica a tabela. */
-  function pesoPagar(view) {
-    if (!TILT.ap || !PED || view.pending.level < 6 || view.kind !== 'normal' || view.target !== 12) return 1;
-    const x = situacao(view, ULTS && ULTS.ms); if (!x) return 1;
-    const a = view.score[view.me], b = view.score[1 - view.me], L = view.pending.level, ganha = wq(a + L, b), perde = wq(a, b + L);
-    if (ganha - perde < 1e-6) return 1;
-    const precisa = (wq(a, b + view.value) - perde) / (ganha - perde);
-    return Math.min(1, 2 * phi((logi(PED.PAGAR, x) - precisa) / TILT.ap));
-  }
-  /* Aumentar para 6 ou mais na minha vez: resultado médio aprendido, em apostas, aumentando agora (PEDE6) contra não
-   * aumentando (SEM6), nesta mesma situação. Devolve o multiplicador da vontade de aumentar da tabela: 1 no empate,
-   * perto de 0 onde o histórico diz que aumentar perde (quem pediu truco quase nunca corre do 6), até 2 onde rende.
-   * No truco (vale 1) o histórico não separou blefe que rende de blefe que não rende: fica a tabela. */
-  function pesoBlefe(view) {
-    if (!TILT.ap || !PED || view.value < 3 || view.kind !== 'normal' || view.target !== 12) return 1;
-    const x = situacao(view, ULTS && ULTS.ms); if (!x) return 1;
-    return 2 * phi((somaP(PED.PEDE6, x) - somaP(PED.SEM6, x)) / (TILT.ap * 5));
-  }
-  const fotoMem = mem => mem ? { hands: mem.hands, oppRaises: mem.oppRaises, R: mem.R, A: mem.A } : null;
   function decideCore(view, rng, mem) {
     ensureTable();
-    ULTS = { view, ms: fotoMem(mem) };
     const has = t => view.legal.some(x => x.type === t);
     const me = view.me, opp = 1 - me;
     if (view.phase === 'reveal') return { type: 'hide' };          // não dá informação de graça
@@ -438,13 +379,6 @@
       const p = TILT.oe ? conta(view).p : B.estimate(view, rng, 400).win, s = view.score[opp];
       const lose = wq(11, s + 3), th = (TILT.eq && view.target === 12) ? (wq(11, s + 1) - lose) / (1 - lose) : (s >= 10 ? 0.50 : s === 9 ? 0.62 : 0.45);
       return { type: p >= th + TILT.om ? 'go' : 'fold' };             // om: folga pedida além da conta (mãos reais jogadas com 50-70% ganharam metade)
-    }
-    if (TILT.ct && CT) {                                           // versão 15: decide por conta, sem tabela e sem sorteio
-      stats.conta = (stats.conta || 0) + 1;
-      const c = certainty(view), canR = has('raise');             // o que dá para provar vem antes de qualquer conta
-      if (view.phase === 'response') { if (c.win) return { type: canR ? 'raise' : 'accept' }; if (c.lose) return { type: view.score[opp] + view.value >= view.target ? 'accept' : 'run' }; }
-      else if (c.win) { if (canR) return { type: 'raise' }; if (c.card >= 0) return { type: 'play', index: c.card }; }
-      return CT.decide(view, mem, { wq, nextLevel: E.nextLevel, cg: TILT.cg, cp: TILT.cp });
     }
     const cert = certainty(view);
     const fallback = () => {
@@ -486,7 +420,7 @@
         stats.certeza++;
         const pagar = () => { if (mem) mem.pubCall = { hand: view.handNo, score: view.score[me] }; return { type: 'accept' }; };
         if (runLosesMatch) return pagar();
-        if (TILT.pk && TILT.pu && view.pending.level === 3 && pw >= Math.max(TILT.pk, need * TILT.pq)) return pagar(); // pk com a minha carta na mesa: só na v12 (pu). Nas 206 partidas da v12 só 18% desses pedidos eram blefe
+        if (TILT.pk && view.pending.level === 3 && pw >= Math.max(TILT.pk, need * TILT.pq)) return pagar(); // candidato pk, com a minha carta na mesa
         if (!TILT.pm) return post > need ? pagar() : { type: 'run' };
         // Regra mista: correr sempre que a conta não fecha deixa qualquer blefe dar lucro. Pago numa frequência
         // em torno da que tira o lucro do blefe (2V/(L+V)), mais com carta forte na mesa, menos com fraca,
@@ -498,7 +432,7 @@
         const b2 = Math.max(0.02, Math.min(1, (TILT.pl * bEq + (1 - TILT.pl) * TILT.beta0) * visto * qf));
         const post2 = pw * b2 / (pw * b2 + (1 - pw) || 1);
         const pa = Math.max(0, Math.min(1, 2 * V / (L + V) * Math.pow(post2 / Math.max(need, 0.05), TILT.pg)));
-        return rng() < pa * pesoPagar(view) ? pagar() : { type: 'run' };
+        return rng() < pa ? pagar() : { type: 'run' };
       }
       const pr = consulta(encode(view));
       if (!pr) { const a = fallback(); return (a.type === 'run' && runLosesMatch) ? { type: 'accept' } : a; }
@@ -536,9 +470,6 @@
         const c = conta(view).p;
         if (c >= Math.max(TILT.pk, pn.need * TILT.pq)) prr = [prr[0] + prr[1], 0, prr[2], prr[3], prr[4]];
       }
-      // p6: aumento para 6 ou mais com a conta de cartas em 80%+ não se corre (mesas reais v12+v13: pagando assim ganhou 33 de 48; caso do copas corrido em 21/12/2026)
-      if (TILT.p6 && view.pending.level >= 6 && !runLosesMatch && prr[1] > 0 && conta(view).p >= TILT.p6) prr = [prr[0] + prr[1], 0, prr[2], prr[3], prr[4]];
-      if (TILT.ap && !runLosesMatch && prr[0] + prr[4] > 0) { const k = pesoPagar(view); if (k < 1) prr = [prr[0] * k, prr[1] + (prr[0] + prr[4]) * (1 - k), prr[2], prr[3], prr[4] * k]; }
       let a = pick(prr, [1, 1, 0, 0, canR ? 1 : 0], rng);
       if (a < 0) a = 0;
       if (a === 1 && runLosesMatch) a = 0;
@@ -599,8 +530,7 @@
       if (bk >= 0 && mov > 0) { p2[bk] += mov; pr = p2; }                 // o peso da carta retirada vai para a melhor que ficou
     }
     // 2ª vaza, respondendo, com as duas cartas ganhando da dele: ganha com a menor e guarda a maior para a 3ª (17/12/2026)
-    // dc: vale também quando a carta dele está coberta (qualquer carta ganha de coberta) (19/12/2026)
-    if (TILT.d2 && (os >= 0 || (TILT.dc && os === -1)) && en.hand.length === 2 && en.hand[0].s > os && en.hand[1].s > en.hand[0].s && legal[1]) {
+    if (TILT.d2 && os >= 0 && en.hand.length === 2 && en.hand[0].s > os && en.hand[1].s > en.hand[0].s && legal[1]) {
       const p2 = [pr[0], pr[1], pr[2], pr[3], pr[4]]; p2[0] += p2[1]; p2[1] = 0; legal[1] = 0; pr = p2;
     }
     // 1ª vaza empatou e eu abro a 2ª: quem fizer a maior leva a mão, então só a carta mais forte (18/12/2026)
@@ -668,18 +598,6 @@
       }
       // (vale também depois do piso de blefe acima) aumentar em cima do pedido DELE com a mão morta: quem pediu quase nunca corre do próprio pedido
       if (TILT.xb < 1 && r2 > 0 && view.lastRaiser === opp && est() < 0.15) r2 *= TILT.xb;
-      // v13 (206 partidas reais da v12, conferido nas 407): gente que já pagou ou pediu não corre do aumento (0 corridas em 28 aumentos sem mão forte),
-      // e corre pouco do truco pedido tarde com mão fraca (2ª vaza respondendo 36%, abrindo a 3ª 45%). Ficam os blefes que rendem:
-      // respondendo a 1ª vaza (correm de 69%) e com a mão já perdida na última carta (62%).
-      if (r2 > 0 && !cert.win) {
-        const ctp = () => view._cp !== undefined ? view._cp : (view._cp = conta(view).p);
-        if (TILT.r6 && view.value >= 3) { if (ctp() < TILT.r6) r2 = 0; }
-        else if (TILT.rb && view.value === 1 && !cert.lose && view.roundIdx >= 1) {
-          const c = ctp();
-          if (view.roundIdx === 2 ? c < TILT.rb : os !== -2 ? c < TILT.rb : c < TILT.rl) r2 = 0;
-        }
-      }
-      if (TILT.ap && r2 > 0 && !cert.win) r2 = Math.min(1, r2 * pesoBlefe(view));
       if (r2 !== r && tot > 0) {
         prt = [0, 0, 0, 0, 0];
         const rest = tot - pr[4];
@@ -702,7 +620,7 @@
   };
   if (B.register) B.register(PROFILE);
 
-  const api = { situacao, NOMES_SIT, pesoPagar, pesoBlefe, ultimaSituacao: () => ULTS && situacao(ULTS.view, ULTS.ms), conta, TILT, ANTES, VERSAO, vaza1, wq, newMem, CONT, contadores, juntar, perfilDoRegistro, setPrior: p => { PRIOR = p || null; }, ultimaMem: () => ULT, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
+  const api = { conta, TILT, ANTES, VERSAO, vaza1, wq, newMem, CONT, contadores, juntar, perfilDoRegistro, setPrior: p => { PRIOR = p || null; }, ultimaMem: () => ULT, NA, NINFO, handIdx, infoIdx, histCode, s14, certainty, encode, decide, loadTable, lookup, stats, PROFILE,
     tableSize: () => { ensureTable(); return KEYS ? KEYS.length : 0; } };
   if (NODE) module.exports = api; else root.TrucoMestre = api;
 })(typeof window !== 'undefined' ? window : globalThis);
