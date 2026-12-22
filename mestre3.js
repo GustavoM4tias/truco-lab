@@ -162,7 +162,7 @@
     if (view.phase === 'response' && view.score[op] + view.value >= 12 && r.L.length) r.val = r.val.map((x, i) => r.L[i] === 1 ? -1 : x); // correr já perde a partida
     if (cert.win && view.phase === 'response') r.val = r.val.map((x, i) => r.L[i] === 1 ? -1 : x);
     /* leitura: cada lance dele nesta mão conta. Sem leitura, a previsão de quantas vezes ele corre vale menos; se ser pago é ruim para mim, o pedido precisa compensar esse risco */
-    const lidos = view.ev.filter(e => e.p === op && (e.t === 'play' || e.t === 'raise' || e.t === 'accept')).length, risco = (o.cego === undefined ? 0.3 : o.cego) / (1 + lidos) * (r.cego || 0);
+    const lidos = view.ev.filter(e => e.p === op && (e.t === 'play' || e.t === 'raise' || e.t === 'accept')).length, risco = (o.cego === undefined ? 0.6 : o.cego) / (1 + lidos) * (r.cego || 0);
     let b = 0; const pen = risco + (o.pen === undefined ? 0.02 : o.pen), /* pedir ou aumentar só com vantagem clara na conta */ vv = r.val.map((x, i) => (o.velho && r.vivos && !r.vivos[i] ? -2 : x - (r.L[i] === 4 ? pen : 0))); /* lance descartado cedo também conta: senão o pedido escapa da vantagem mínima */ for (let i = 1; i < vv.length; i++) if (vv[i] > vv[b]) b = i;
     const a = r.L[b]; if (view.phase === 'response') return { type: a === 0 ? 'accept' : a === 1 ? 'run' : 'raise' };
     if (a === 4 && tem('raise')) return { type: 'raise' };
