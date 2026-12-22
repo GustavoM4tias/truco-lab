@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const META = 200, PAG = 50, RAPIDO = 3000, LENTO = 15000, DESCANSO = 20 * 60e3;
+  const nv = v => String(v).replace('.', ',');                 // 20.1 -> 20,1
   const F = { versao: null, busca: '', sit: 'fim', testes: false, pag: 1 }; // filtros: ficam ao abrir uma partida e voltar
   let vez = 0; // cada abertura da tela tem um número; a anterior para de consultar
   const ehTeste = ap => /^teste/i.test(ap || '');
@@ -44,10 +45,10 @@
 
     function desenhar() {
       const todas = base(), versoes = [...new Set(todas.map(m => m.mv).concat([atual]))].sort((a, b) => b - a);
-      selVersao.replaceChildren(...[[0, 'Todas as versões']].concat(versoes.map(v => [v, `Versão ${v}${v === atual ? ' (no ar)' : ''}`])).map(([v, t]) => h('option', { value: v, selected: v === F.versao }, t)));
+      selVersao.replaceChildren(...[[0, 'Todas as versões']].concat(versoes.map(v => [v, `Versão ${nv(v)}${v === atual ? ' (no ar)' : ''}`])).map(([v, t]) => h('option', { value: v, selected: v === F.versao }, t)));
       const bus = F.busca.trim().toLowerCase(), daVersao = todas.filter(m => (!F.versao || m.mv === F.versao) && (!bus || (m.ap || '').toLowerCase().includes(bus) || m.id.includes(bus)));
       // comparativo
-      const c = conta(daVersao), ic = margem(c.v, c.n), nome = F.versao ? `Versão ${F.versao}` : 'Todas as versões';
+      const c = conta(daVersao), ic = margem(c.v, c.n), nome = F.versao ? `Versão ${nv(F.versao)}` : 'Todas as versões';
       por(elResumo, h('h4', {}, `Vitórias · ${nome}${bus ? ` · busca “${F.busca.trim()}”` : ''}`),
         c.n ? h('div', {}, h('div', { class: 'duelo' },
           h('div', {}, h('span', {}, 'Mestre'), h('b', { class: 'win' }, pct(c.v / c.n, 1)), h('small', {}, `${c.v} ${c.v === 1 ? 'vitória' : 'vitórias'}`)),
@@ -62,7 +63,7 @@
       elVersoes.replaceChildren(h('h4', {}, 'Comparar versões'), h('div', { class: 'scroll' }, h('table', { class: 't' },
         h('thead', {}, h('tr', {}, ['Versão', 'Partidas', 'Mestre', 'Adversários', 'Faixa provável', 'Não terminadas'].map(x => h('th', {}, x)))),
         h('tbody', {}, versoes.map(v => { const k = conta(todas.filter(m => m.mv === v)), i = margem(k.v, k.n), ir = () => mudar({ versao: v });
-          return h('tr', { class: 'click' + (v === F.versao ? ' me' : '') + (k.n && k.n < 30 ? ' pouco' : ''), onclick: ir }, h('td', {}, h('button', { class: 'elo', onclick: e => { e.stopPropagation(); ir(); } }, `Versão ${v}`), v === atual ? h('span', { class: 'pill humano' }, 'no ar') : null),
+          return h('tr', { class: 'click' + (v === F.versao ? ' me' : '') + (k.n && k.n < 30 ? ' pouco' : ''), onclick: ir }, h('td', {}, h('button', { class: 'elo', onclick: e => { e.stopPropagation(); ir(); } }, `Versão ${nv(v)}`), v === atual ? h('span', { class: 'pill humano' }, 'no ar') : null),
             h('td', {}, String(k.n)), h('td', { class: 'win' }, k.n ? `${pct(k.v / k.n)} (${k.v})` : '—'), h('td', { class: 'lose' }, k.n ? `${pct(k.d / k.n)} (${k.d})` : '—'), h('td', {}, i ? `${pct(i[0])} a ${pct(i[1])}` : '—'), h('td', {}, String(k.abertas))); })))),
         h('p', { class: 'muted hist-nota' }, 'Apagadas: menos de 30 partidas, a sorte ainda pesa muito.'));
       // lista
@@ -71,7 +72,7 @@
       por(elLista, h('div', { class: 'row hist-topo' }, h('h4', {}, `Partidas (${l.length})`), h('button', { class: 'btn', onclick: exportar }, 'Exportar terminadas (.json)')),
         l.length ? h('div', { class: 'scroll' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, ['Quando', 'Adversário', 'Resultado', 'Placar (Mestre x adv.)', 'Mãos', 'Versão', 'Mesa'].map(x => h('th', {}, x)))),
           h('tbody', {}, vis.map(m => { const ir = () => m.fim ? abrir(m.id) : seguir(m.id); return h('tr', { class: 'click', onclick: ir }, h('td', {}, when(m.ts)), h('td', {}, h('button', { class: 'elo', onclick: e => { e.stopPropagation(); ir(); } }, m.ap || 'sem apelido')),
-            h('td', { class: !m.fim ? '' : m.venc === 1 ? 'win' : 'lose' }, !m.fim ? 'não terminou' : m.venc === 1 ? 'Mestre venceu' : 'Adversário venceu'), h('td', {}, m.fim ? `${m.pm} x ${m.pa}` : '—'), h('td', {}, String(m.maos)), h('td', {}, String(m.mv)), h('td', { class: 'mono' }, m.id)); })))) : h('p', { class: 'sub' }, 'Nenhuma partida com esse filtro.'),
+            h('td', { class: !m.fim ? '' : m.venc === 1 ? 'win' : 'lose' }, !m.fim ? 'não terminou' : m.venc === 1 ? 'Mestre venceu' : 'Adversário venceu'), h('td', {}, m.fim ? `${m.pm} x ${m.pa}` : '—'), h('td', {}, String(m.maos)), h('td', {}, nv(m.mv)), h('td', { class: 'mono' }, m.id)); })))) : h('p', { class: 'sub' }, 'Nenhuma partida com esse filtro.'),
         l.length > vis.length ? h('button', { class: 'btn', onclick: () => { F.pag++; desenhar(); } }, `Mostrar mais (${l.length - vis.length})`) : null);
     }
     async function abrir(id) { try { const r = await Net.get('/api/mesas?partida=' + encodeURIComponent(id)); if (eu === vez) { vez++; X.abrir(r); } } catch (e) { alert('Não consegui abrir essa partida. Tente de novo.'); } }
@@ -94,7 +95,7 @@
       const linhas = m.lances.map(l => h('div', { class: l.tipo === 'vaza' || l.tipo === 'mao' || l.tipo === 'fim' ? 'k' : '' }, l.texto));
       if (m.completo) { let no = 0; m.lances.forEach((l, i) => { if (l.mao !== no) { no = l.mao; linhas[i] = h('div', {}, h('b', { class: 'mao-no' }, `Mão ${no}`), linhas[i]); } }); }
       return h('article', { class: 'viva' + (seg ? ' seg' : '') + (viva ? '' : ' parada'), 'data-mesa': m.id },
-        h('header', {}, h('b', {}, m.apelido || 'sem apelido'), h('span', { class: 'pill' + (viva ? ' humano' : '') }, m.fim ? 'terminou' : viva ? 'ao vivo' : 'parada'), h('small', { class: 'mono' }, `mesa ${m.id} · v${m.versao} · ${tempo(m.parada)}`)),
+        h('header', {}, h('b', {}, m.apelido || 'sem apelido'), h('span', { class: 'pill' + (viva ? ' humano' : '') }, m.fim ? 'terminou' : viva ? 'ao vivo' : 'parada'), h('small', { class: 'mono' }, `mesa ${m.id} · v${nv(m.versao)} · ${tempo(m.parada)}`)),
         m.erro ? h('p', { class: 'lose' }, 'Não consegui refazer esta mesa: ' + m.erro) : null,
         h('div', { class: 'placar' }, h('span', {}, 'Mestre'), h('b', {}, String(m.placar.jogador)), h('i', {}, '×'), h('b', {}, String(m.placar.adversario)), h('span', {}, 'Adversário')),
         h('p', { class: 'muted' }, m.mao ? `Mão ${m.mao} · vale ${m.vale} · ${est}` : 'ainda sem cartas'),
@@ -106,7 +107,7 @@
     }
     function desenharVivo(l) {
       const ass = JSON.stringify([seguindo, l]).replace(/"parada":(\d+)/g, (_, s) => `"parada":${s < 120 ? 0 : Math.floor(s / 60)}`);
-      const horas = () => l.forEach(m => { const e = elVivo.querySelector(`[data-mesa="${m.id}"] header small`); if (e) e.textContent = `mesa ${m.id} · v${m.versao} · ${tempo(m.parada)}`; });
+      const horas = () => l.forEach(m => { const e = elVivo.querySelector(`[data-mesa="${m.id}"] header small`); if (e) e.textContent = `mesa ${m.id} · v${nv(m.versao)} · ${tempo(m.parada)}`; });
       if (ass === assinatura) return horas(); assinatura = ass; // sem lance novo: só o relógio muda, a tela não pisca
       const foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.seg : null, cx = elVivo.querySelector('.lances.tudo'), rol = cx ? [cx.scrollTop, cx.scrollHeight - cx.scrollTop - cx.clientHeight < 30] : null;
       const andando = l.filter(m => !m.fim && m.parada < 120).length;

@@ -4,7 +4,7 @@
  * GET /api/mesas?partida=<id>          registro completo de uma partida terminada
  * GET /api/mesas?exportar=<versão>     registros completos das partidas terminadas de uma versão do Mestre */
 require('../mestre-tabela.js');
-require('../mestre2-tabela.js');
+require('../mestre2-tabela-201.js');
 const P = require('../mesas-painel.js');
 const { preparar } = require('./_db.js');
 const { ehAdmin } = require('./_auth.js');
@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
       return r.length ? res.status(200).json(r[0].rec) : res.status(404).json({ erro: 'partida não encontrada' });
     }
     if (p.exportar) {
-      const r = await q`select p.rec from mesas m join partidas p on p.id = 'mesa-' || m.id where m.fim and coalesce((m.estado->>'mv')::int, 1) = ${Number(p.exportar) || 0} order by m.criada`;
+      const r = await q`select p.rec from mesas m join partidas p on p.id = 'mesa-' || m.id where m.fim and coalesce((m.estado->>'mv')::float8, 1) = ${Number(p.exportar) || 0} order by m.criada`;
       return res.status(200).json(r.map(x => x.rec));
     }
     if (p.vivas) {
@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
         q`select count(*)::int as n from mesas where fim`]);
       return res.status(200).json({ terminadas: n[0].n, mesas: mesas.map(m => P.viva(m.estado, { criada: +new Date(m.criada), atualizada: +new Date(m.atualizada), parada: m.parada, ver })) });
     }
-    const r = await q`select m.id, m.apelido, coalesce((m.estado->>'mv')::int, 1) as mv, m.criada, m.fim, p.rec->'final' as final, (p.rec->>'winner')::int as winner,
+    const r = await q`select m.id, m.apelido, coalesce((m.estado->>'mv')::float8, 1) as mv, m.criada, m.fim, p.rec->'final' as final, (p.rec->>'winner')::int as winner,
       jsonb_array_length(m.estado->'maos') as maos from mesas m left join partidas p on p.id = 'mesa-' || m.id order by m.criada desc limit 20000`;
     res.status(200).json({ versao: P.VERSAO, mesas: r.map(m => [m.id, m.apelido, m.mv, +new Date(m.criada), m.fim ? 1 : 0, m.final ? m.final[0] : null, m.final ? m.final[1] : null, m.winner, m.maos]) });
   } catch (e) { res.status(500).json({ erro: String(e.message || e) }); }
