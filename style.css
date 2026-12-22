@@ -66,7 +66,7 @@ h2.flat{margin:0}
 .btn small{display:block;font-size:11px;font-weight:500;opacity:.8;margin-top:1px}
 select{background:var(--paper2);color:var(--ink);border:2px solid var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-weight:600}
 select option{background:var(--paper2);color:var(--ink)}
-label.f{display:grid;gap:5px;color:var(--cream);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+label.f,div.f{display:grid;gap:5px;color:var(--cream);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
 label.check{display:inline-flex;align-items:center;gap:8px;color:var(--cream);font-size:14px;cursor:pointer}
 label.check input{width:17px;height:17px;accent-color:var(--green);margin:0}
 
@@ -449,6 +449,19 @@ dialog.login .inp{max-width:none}
 /* ---------- Histórico via API ---------- */
 .hist-filtros .check { padding-bottom: 10px; }
 .hist-nota { margin: 10px 0 0; }
+.hist-dica { margin: 0 0 8px; }
+.versoes { position: relative; width: 260px; max-width: 100%; }
+.versoes summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.versoes summary::-webkit-details-marker { display: none; }
+.versoes summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: 0 4px 4px 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.menu-versoes { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 300px; overflow: auto; padding: 6px; background: var(--paper2); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 3px 4px 0 #0007; }
+.menu-versoes .op { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.menu-versoes .op:hover { background: #f2b33d55; }
+.menu-versoes .op:first-child { border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; }
+.menu-versoes input, .marca input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--green); cursor: pointer; }
+table.t td.marca { padding: 0; }
+.marca label { display: flex; align-items: center; padding: 10px; min-height: 40px; cursor: pointer; }
+table.t tr.juntas td { border-top: 2px solid var(--ink); font-weight: 800; }
 .hist-topo { justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .hist-topo h4 { margin: 0; }
 .elo { border: 0; background: none; padding: 0; margin-right: 8px; color: inherit; font-weight: 700; text-align: left; }
@@ -493,5 +506,5 @@ table.t tr.pouco td { opacity: .6; }
 @media (max-width: 720px) {
   .duelo b { font-size: 30px; }
   .vivas { grid-template-columns: minmax(0, 1fr); }
-  .hist-filtros .f, .hist-filtros .inp { width: 100%; max-width: none; }
+  .hist-filtros .f, .hist-filtros .inp, .versoes { width: 100%; max-width: none; }
 }

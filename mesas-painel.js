@@ -1,7 +1,7 @@
 /* Painel das mesas (Histórico via API): monta o retrato de uma mesa em andamento. Só lê, nunca muda a mesa.
  * Usado por api/mesas.js (site) e servidor.js (local). */
 const Mesa = require('./mesa.js'), M = require('./mestre.js');
-const JANELA = 30 * 60e3;   // mesa sem lance há mais de 30 minutos sai do ao vivo
+const JANELA = 3 * 60e3;    // sem lance há mais de 3 minutos = interrompida: sai do ao vivo (nas partidas terminadas a maior pausa foi de 28 s). Se voltar a jogar, volta a ser ao vivo
 const RECENTE = 90e3;       // a que acabou de terminar ainda aparece por 90 segundos
 const feitas = new Map();   // refazer a partida custa conta: a mesma mesa sem lance novo não é refeita
 function retrato(st, chave) {
