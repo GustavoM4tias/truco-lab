@@ -1,2 +1,0 @@
-const fs=require('fs'),T={};for(const f of process.argv.slice(2)){const j=JSON.parse(fs.readFileSync(f));for(const k in j)for(const t in j[k]){const z=T[k]=T[k]||{};z[t]=z[t]||[0,0,0];j[k][t].forEach((x,i)=>z[t][i]+=x)}}
-for(const k of Object.keys(T).sort()){const f=y=>y?`${(100*y[1]/y[0]).toFixed(0)}% ±${(196*Math.sqrt(y[1]/y[0]*(1-y[1]/y[0])/y[0])).toFixed(0)} (${y[0]})`:'-';console.log(k.padEnd(36),'real',f(T[k].real).padEnd(18),'sim',f(T[k].sim))}
