@@ -4,6 +4,7 @@
  * GET  /api/mesa?id=<id>   acompanha uma mesa (mesma resposta, sem mudar nada)
  * GET  /api/mesa           últimas mesas */
 require('../mestre-tabela.js');
+require('../mestre2-tabela.js');
 const Mesa = require('../mesa.js');
 const { preparar, limpo } = require('./_db.js');
 const { ehAdmin } = require('./_auth.js');
