@@ -445,3 +445,53 @@ dialog.login .inp{max-width:none}
 .hist-fonte { gap: 8px; margin: 6px 0 10px; }
 .hist-fonte .btn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .pill.mesa { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* ---------- Histórico via API ---------- */
+.hist-filtros .check { padding-bottom: 10px; }
+.hist-nota { margin: 10px 0 0; }
+.hist-topo { justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.hist-topo h4 { margin: 0; }
+.elo { border: 0; background: none; padding: 0; margin-right: 8px; color: inherit; font-weight: 700; text-align: left; }
+.elo:hover { text-decoration: underline; }
+table.t tr.pouco td { opacity: .6; }
+.duelo { display: flex; justify-content: space-between; gap: 16px; }
+.duelo > div { display: grid; }
+.duelo .dir { text-align: right; }
+.duelo span { font-weight: 700; }
+.duelo b { font: 400 40px/1.15 var(--f-display); }
+.duelo small { color: var(--ink2); }
+.duelo-barra { height: 16px; margin-top: 10px; }
+.meta { display: grid; gap: 6px; margin-top: 14px; font-weight: 600; font-size: 14px; }
+.meta .bar i { background: var(--amber); }
+.vivo { scroll-margin-top: 12px; }
+.vivo-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vivo-topo small { opacity: .8; }
+.ponto { width: 10px; height: 10px; border-radius: 50%; background: #f3e3c666; }
+.ponto.on { background: var(--live); }
+.vivas { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-top: 12px; align-items: start; }
+.viva { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; box-shadow: 3px 4px 0 #0007; min-width: 0; }
+.viva.parada { background: #ddd3bf; }
+.viva.seg { grid-column: 1 / -1; }
+.viva header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.viva header b { font-size: 17px; overflow-wrap: anywhere; }
+.viva header small { flex: 1 1 100%; color: var(--ink2); }
+.viva p { margin: 0; }
+.viva .placar { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.viva .placar b { font: 400 30px/1 var(--f-display); }
+.viva .placar i { font-style: normal; color: var(--ink2); }
+.viva .placar span { flex: 1; font-weight: 700; font-size: 13px; }
+.viva .placar span:first-child { text-align: right; }
+.mesa-viva { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.mesa-viva > div { display: grid; gap: 3px; align-content: start; }
+.mesa-viva small { color: var(--ink2); font-size: 12px; }
+.mesa-viva .par { display: flex; gap: 4px; }
+.mesa-viva .chip.vaga { border-style: dashed; background: none; }
+.g-jogador .par .chip:first-child, .g-adversario .par .chip:last-child { box-shadow: 0 0 0 2px var(--green); }
+.lances.tudo { max-height: 420px; overflow: auto; }
+.lances { min-height: 88px; align-content: start; }
+.lances .mao-no { display: block; margin-top: 8px; color: var(--ink); }
+@media (max-width: 720px) {
+  .duelo b { font-size: 30px; }
+  .vivas { grid-template-columns: minmax(0, 1fr); }
+  .hist-filtros .f, .hist-filtros .inp { width: 100%; max-width: none; }
+}

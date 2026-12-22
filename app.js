@@ -547,9 +547,12 @@
   /* ---------- Histórico ---------- */
   const kindPill = m => h('span', { class: 'pill ' + m.kind }, m.kind === 'humano' ? 'você × bot' : m.kind === 'assistida' ? 'bot × bot' : m.kind === 'mesa' ? 'via API' : m.kind);
   let histFonte = 'jogadas'; // 'jogadas' = dentro da plataforma; 'mesa' = partidas vindas da API (Modo Mesa)
+  const abasFonte = () => h('div', { class: 'row hist-fonte', role: 'tablist' }, [['jogadas', 'Na plataforma'], ['mesa', 'Via API']].map(([f, nome]) =>
+    h('button', { class: 'btn' + (histFonte === f ? ' on' : ''), role: 'tab', 'aria-selected': String(histFonte === f), onclick: () => { histFonte = f; renderHistory(); } }, nome)));
   async function renderHistory(detail) {
     const root = views.history;
     if (detail) return root.replaceChildren(detail);
+    if (histFonte === 'mesa' && Net.ok) return window.TrucoHistApi.render(root, { h, Net, when, pct, download, abas: abasFonte, abrir: rec => { if (rec.jogador) rec.names[0] = rec.jogador; renderHistory(matchDetail(A.normalize(rec))); } });
     let matches = [];
     const api = histFonte === 'mesa';
     try { matches = await Data.list(histFonte); } catch (e) { /* mostra vazio */ }
@@ -569,8 +572,7 @@
     } });
     root.replaceChildren(h('div', { class: 'setup' },
       h('div', {}, h('h2', {}, 'Histórico'),
-        h('div', { class: 'row hist-fonte', role: 'tablist' }, [['jogadas', 'Na plataforma'], ['mesa', 'Via API']].map(([f, nome]) =>
-          h('button', { class: 'btn' + (histFonte === f ? ' on' : ''), role: 'tab', 'aria-selected': String(histFonte === f), onclick: () => { histFonte = f; renderHistory(); } }, nome))),
+        abasFonte(),
         h('p', { class: 'sub' }, api
         ? 'Partidas jogadas pela API ou pela aba Mesa, com as cartas informadas por quem chamou. Só entram aqui as que foram até o fim. Clique numa partida para ver as mãos e cada lance.'
         : noBanco()

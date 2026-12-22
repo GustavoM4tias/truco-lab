@@ -1,0 +1,40 @@
+/* Painel do Histórico via API (só leitura, só administrador). Fica separado de /api/mesa para nunca atrasar uma partida em andamento.
+ * GET /api/mesas                       todas as mesas, resumidas: [id, apelido, versão, início, fim?, placar adv, placar mestre, vencedor, mãos]
+ * GET /api/mesas?vivas=1[&ver=<id>]    mesas em andamento agora (e as que acabaram há pouco); `ver` traz também a mesa pedida com todos os lances
+ * GET /api/mesas?partida=<id>          registro completo de uma partida terminada
+ * GET /api/mesas?exportar=<versão>     registros completos das partidas terminadas de uma versão do Mestre */
+require('../mestre-tabela.js');
+require('../mestre2-tabela.js');
+const P = require('../mesas-painel.js');
+const { preparar } = require('./_db.js');
+const { ehAdmin } = require('./_auth.js');
+module.exports = async (req, res) => {
+  res.setHeader('cache-control', 'no-store');
+  try {
+    if (req.method !== 'GET') return res.status(405).json({ erro: 'método não aceito' });
+    if (!ehAdmin(req)) return res.status(401).json({ erro: 'só o administrador vê o histórico' });
+    const q = await preparar();
+    if (!q) return res.status(503).json({ erro: 'sem banco' });
+    const p = req.query || {}, id = x => String(x || '').slice(0, 20);
+    if (p.partida) {
+      const r = await q`select rec from partidas where id = ${'mesa-' + id(p.partida)} and tipo = 'mesa'`;
+      return r.length ? res.status(200).json(r[0].rec) : res.status(404).json({ erro: 'partida não encontrada' });
+    }
+    if (p.exportar) {
+      const r = await q`select p.rec from mesas m join partidas p on p.id = 'mesa-' || m.id where m.fim and coalesce((m.estado->>'mv')::int, 1) = ${Number(p.exportar) || 0} order by m.criada`;
+      return res.status(200).json(r.map(x => x.rec));
+    }
+    if (p.vivas) {
+      const ver = id(p.ver), jan = P.JANELA / 1000, fim = P.RECENTE / 1000;
+      const [mesas, n] = await Promise.all([
+        q`select estado, criada, atualizada, extract(epoch from now() - atualizada)::float8 as parada from mesas
+          where id = ${ver} or (not fim and atualizada > now() - make_interval(secs => ${jan})) or (fim and atualizada > now() - make_interval(secs => ${fim}))
+          order by criada limit 24`,
+        q`select count(*)::int as n from mesas where fim`]);
+      return res.status(200).json({ terminadas: n[0].n, mesas: mesas.map(m => P.viva(m.estado, { criada: +new Date(m.criada), atualizada: +new Date(m.atualizada), parada: m.parada, ver })) });
+    }
+    const r = await q`select m.id, m.apelido, coalesce((m.estado->>'mv')::int, 1) as mv, m.criada, m.fim, p.rec->'final' as final, (p.rec->>'winner')::int as winner,
+      jsonb_array_length(m.estado->'maos') as maos from mesas m left join partidas p on p.id = 'mesa-' || m.id order by m.criada desc limit 20000`;
+    res.status(200).json({ versao: P.VERSAO, mesas: r.map(m => [m.id, m.apelido, m.mv, +new Date(m.criada), m.fim ? 1 : 0, m.final ? m.final[0] : null, m.final ? m.final[1] : null, m.winner, m.maos]) });
+  } catch (e) { res.status(500).json({ erro: String(e.message || e) }); }
+};
