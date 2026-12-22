@@ -620,3 +620,14 @@ Em pontos de chance de partida contra a conta do melhor lance sem pedir. Facão 
 - **v12 menos 21.3, mesmas mãos:** gente −13,5 ±6,2, Zap −7,2 ±8,9, tudo −11,0 ±5,1 (simulação).
 - **Partidas reais:** v12 128/206 = 62% (55 a 68); 21 a 21.3 juntas 21/34 = 62% (45 a 76); só 21.3: 2 em 4.
 - **Pedido com até J na mão:** v12 6,2 por 100 mãos, −3,2 ±2,2; 21.x 7,1 por 100 mãos, −4,1 ±4,5.
+
+## Análise da 21.3 com 24 partidas (22/12/2026, noite)
+
+- Placar: 21.3 12/24 = 50% (31–69); 21 a 21.3 31/54 = 57% (44–70); v12 128/206 = 62% (55–68). Uma mesa ficou sem terminar em 2x11.
+- Mestre pede primeiro: v12 31% das mãos, 21/21.1 28%, 21.2 e 21.3 17%. Pontos por o adversário correr de um truco simples: 17,8% das mãos na v12, 7,7% na 21.3.
+- Mãos com manilha e outra carta boa: +9,4±1,2 de chance de partida por mão na v12, +4,7±3,8 na 21.3 (43 mãos; diferença no limite do acaso). Nas mãos fracas, igual à v12.
+- Descontada a sorte da carta: v12 +0,17±0,43 e 21.3 −0,15±1,20 por mão: não separa. Paga e ganha: v12 130/311, 21.3 18/36.
+- Causa: a margem fixa de 2 pontos (`pen` 0,02) somada ao risco da 21.2 (`cego` 0,6).
+- Candidata `pen: 0` (`ml/prova-mao.js`, duas rodadas, por partida): gente +3,0±2,2 e +2,3±1,6; Zap +1,3±3,1 e −0,3±2,3. Nas mãos reais da 21.3 (274): pedidos com mão forte 23→32 de 43, com mão sem nada 4→9 de 65.
+- Reprovada `pen: 0, cego: 0,3`: gente +5,0 e +3,6, mas Zap −0,3 e −2,3, e blefe sem nada 4→18.
+- Nada publicado. Programas: `ml/situacoes-versoes.js`, `ml/maos-por-forca.js` (leem dados/mesas-2026-12-22-v213b.json).

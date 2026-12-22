@@ -47,6 +47,8 @@ O Mestre melhora por **aprendizado sobre as partidas reais**, não por correçã
 
 **22/12/2026: novo Histórico via API NO AR (commit 05ee835), com o OK do Gustavo.** Partida sem lance há mais de 3 minutos vira "Interrompida" (fora do ao vivo e da conta); dá para somar várias versões. Arquivos: `plataforma/historico-api.js`, `mesas-painel.js`, `api/mesas.js`, `style.css` e `servidor.js`.
 
+**22/12/2026 (noite, mais recente): 21.3 analisada com 24 partidas (12 vitórias). Candidata a 21.4: tirar a margem fixa do pedido (`pen` 0). Espera o OK do Gustavo; nada publicado. Ver o fim de RELATORIO-TREINO.md.**
+
 **22/12/2026 (noite): a 21.3 fica parada, sem mudança, até o Gustavo terminar as partidas dele; depois, análise geral de tudo.** O ramo `estudo` do GitHub tem documentos, `ml/`, `servidor.js` e as redes de `dados/v2`. As mesas baixadas (`dados/mesas-*.json`, `dados/v2/maos*.json`) ficam só neste computador e no banco, porque o repositório é público; para baixar de novo: `ml/baixar-mesas.js`.
 
 **22/12/2026 (mais recente): a 21.3 está NO AR (commit 31fc1a2).** Corrige o adversário simulado que jogava fora a carta que ganha. Pendente: retreinar a rede `eu` e prova mais longa. Ver "Versão 21.3" em RELATORIO-TREINO.md.
