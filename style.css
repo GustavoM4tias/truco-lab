@@ -255,8 +255,6 @@ table.t.dense th[title]{cursor:help;text-decoration:underline dotted;text-underl
 .inp{background:var(--paper2);color:var(--ink);border:2px solid var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-weight:600;min-width:0;width:100%;max-width:260px;text-transform:none;letter-spacing:0}
 @media (max-width:620px){
   .site-top{padding:10px 14px;gap:8px}
-  #tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}
-  #tabs button{padding:7px 10px;font-size:13px}
 }
 
 /* ---------- conta ---------- */
@@ -282,8 +280,6 @@ dialog.login .inp{max-width:none}
   .brand small{font-size:11px;white-space:nowrap}
   .top-right{margin-left:auto;justify-content:flex-end;gap:6px}
   .storage{font-size:10px;padding:4px 8px}
-  #tabs{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-  #tabs button{padding:0 12px;min-height:38px;font-size:14px;flex:none}
 
   h2{font-size:22px}
   .sub{margin-bottom:12px}
@@ -503,3 +499,18 @@ table.t tr.pouco td { opacity: .6; }
 .setup.pagina { grid-template-columns: minmax(0, 1fr); }
 .pagina > * { min-width: 0; }
 .rules .pag-topo code { background: #ffffff1a; color: var(--cream); }
+
+/* ---------- botões do topo e do Histórico ---------- */
+.brand, .hist-fonte button { white-space: nowrap; }
+@media (max-width: 860px) {
+  /* as abas ganham a linha de baixo inteira, divididas por igual */
+  .site-top { flex-wrap: wrap; row-gap: 10px; }
+  .top-right { margin-left: auto; }
+  #tabs { order: 3; width: 100%; gap: 6px; padding: 5px; }
+  #tabs button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 6px; font-size: 14px; }
+}
+@media (max-width: 720px) {
+  .pag-acoes { width: 100%; }
+  .hist-fonte { display: flex; gap: 6px; padding: 5px; }
+  .hist-fonte button { min-height: 40px; }
+}

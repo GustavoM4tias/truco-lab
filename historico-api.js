@@ -2,7 +2,7 @@
  * Só lê /api/mesas. Cada mesa tem o seu número, então várias partidas ao mesmo tempo aparecem lado a lado sem se misturar. */
 (function () {
   'use strict';
-  const META = 200, PAG = 50, RAPIDO = 3000, LENTO = 15000, DESCANSO = 20 * 60e3;
+  const META = 200, PAG = 50, RAPIDO = 2000, LENTO = 4000, DESCANSO = 20 * 60e3;
   const nv = v => String(v).replace('.', ',');                 // 20.1 -> 20,1
   const ZAP = 102, quem = v => v === ZAP ? 'Zap' : 'Mestre', rot = v => v === ZAP ? 'Zap v2' : `Versão ${nv(v)}`, curto = v => v === ZAP ? 'Zap v2' : 'v' + nv(v); // 102 = o Zap (zap.js) jogando no lugar do Mestre
   const F = { versoes: null, busca: '', sit: 'fim', testes: false, pag: 1 }; // filtros: ficam ao abrir uma partida e voltar. versoes: lista das escolhidas, somadas; vazia = todas
@@ -123,13 +123,13 @@
         h('header', {}, h('span', { class: 'pill' + (viva ? ' humano' : '') }, m.fim ? 'terminou' : viva ? 'ao vivo' : 'interrompida'), h('small', { class: 'mono' }, `mesa ${m.id} · ${curto(m.versao)} · ${tempo(m.parada)}`)),
         m.erro ? h('p', { class: 'lose' }, 'Não consegui refazer esta mesa: ' + m.erro) : null,
         h('div', { class: 'minimesa' },
-          lado('cima', nos, m.placar.jogador, false, m.cartas.map(c => mcarta(c))),
+          lado('cima', pessoa, m.placar.adversario, vez === 'pessoa', Array.from({ length: restam }, verso)),
           h('div', { class: 'mm-centro' },
             h('div', { class: 'mm-vira' }, h('small', {}, 'Vira'), m.vira ? mcarta(m.vira) : vaga()),
-            h('div', { class: 'mm-vazas' }, vazas.map((v, i) => h('div', { class: 'mm-vaza' }, jogada(v.jogador, v.ganhou === 'jogador'), jogada(v.adversario, v.ganhou === 'adversario'),
+            h('div', { class: 'mm-vazas' }, vazas.map((v, i) => h('div', { class: 'mm-vaza' }, jogada(v.adversario, v.ganhou === 'adversario'), jogada(v.jogador, v.ganhou === 'jogador'),
               h('small', {}, v.ganhou === 'empate' ? 'empate' : `${i + 1}ª`)))),
             h('div', { class: 'mm-vale' }, h('small', {}, m.mao ? `Mão ${m.mao}` : 'Mão'), h('b', {}, String(m.vale)), h('small', {}, m.tipo === 'onze' ? 'mão de onze' : m.tipo === 'ferro' ? '11 × 11' : 'vale'))),
-          lado('baixo', pessoa, m.placar.adversario, vez === 'pessoa', Array.from({ length: restam }, verso))),
+          lado('baixo', nos, m.placar.jogador, false, m.cartas.map(c => mcarta(c)))),
         h('p', { class: 'mm-estado' }, est),
         ultimo && !seg ? h('p', { class: 'mm-ultimo' }, h('small', {}, 'Último lance'), ultimo.texto) : null,
         seg ? h('div', { class: 'tl-list lances tudo' }, linhas) : null,
@@ -148,13 +148,16 @@
       const nx = elVivo.querySelector('.lances.tudo'); if (nx) nx.scrollTop = !rol || rol[1] ? nx.scrollHeight : rol[0]; // acompanha o fim, a menos que você tenha subido para ler
       if (foco) { const b = elVivo.querySelector(`[data-seg="${foco}"]`); if (b) b.focus({ preventScroll: true }); }
     }
-    let falhas = 0, emVoo = false;
+    let falhas = 0, emVoo = false, ultimo = null; // última resposta completa, com a hora em que chegou
+    /* nada mudou no servidor: reaproveita as mesas, só envelhecendo o tempo sem lance (e tirando a que terminou há mais de 90 s) */
+    const envelhecer = () => { const s = (Date.now() - ultimo.em) / 1000; return { pulso: ultimo.pulso, terminadas: ultimo.terminadas, mesas: ultimo.mesas.map(m => Object.assign({}, m, { parada: Math.round(m.parada + s) })).filter(m => !m.fim || m.parada < 90 || m.id === seguindo) }; };
     async function consultar() {
       clearTimeout(relogio); if (!ativo() || emVoo) { if (emVoo && ativo()) relogio = setTimeout(consultar, 400); return; }
       if (document.hidden) return; // aba escondida: para de consultar; volta sozinha
       let prox = LENTO; emVoo = true; const pediu = seguindo;
       try {
-        const r = await Net.get('/api/mesas?vivas=1' + (pediu ? '&ver=' + encodeURIComponent(pediu) : '')); if (!ativo()) return;
+        let r = await Net.get('/api/mesas?vivas=1' + (pediu ? '&ver=' + encodeURIComponent(pediu) : '') + (ultimo && ultimo.pulso ? '&pulso=' + encodeURIComponent(ultimo.pulso) : '')); if (!ativo()) return;
+        if (r.igual && ultimo) r = envelhecer(); else ultimo = Object.assign({ em: Date.now() }, r);
         falhas = 0; const l = r.mesas.slice().sort((a, b) => (b.id === seguindo) - (a.id === seguindo) || quieta(a) - quieta(b) || a.criada - b.criada);
         if (pediu === seguindo) desenharVivo(l);
         if (l.some(m => !m.fim && m.parada < 300)) { ultimaViva = Date.now(); prox = RAPIDO; }

@@ -1,6 +1,7 @@
 /* Painel do Histórico via API (só leitura, só administrador). Fica separado de /api/mesa para nunca atrasar uma partida em andamento.
  * GET /api/mesas                       todas as mesas, resumidas: [id, apelido, versão, início, fim?, placar adv, placar mestre, vencedor, mãos, segundos sem lance] e o limite em segundos para a mesa contar como interrompida
  * GET /api/mesas?vivas=1[&ver=<id>]    mesas em andamento agora (e as que acabaram há pouco); `ver` traz também a mesa pedida com todos os lances
+ * GET /api/mesas?vivas=1&pulso=<p>    a mesma coisa; se nada mudou desde o `pulso` da resposta anterior, devolve só { igual: true, pulso } (uma consulta leve)
  * GET /api/mesas?partida=<id>          registro completo de uma partida terminada
  * GET /api/mesas?exportar=<versão>     registros completos das partidas terminadas de uma versão do Mestre */
 require('../mestre-tabela.js');
@@ -25,12 +26,14 @@ module.exports = async (req, res) => {
     }
     if (p.vivas) {
       const ver = id(p.ver), jan = P.JANELA / 1000, fim = P.RECENTE / 1000;
-      const [mesas, n] = await Promise.all([
+      /* pulso: muda a cada lance, mesa nova ou fim de partida. Sai antes de ler e refazer as mesas quando a tela já está em dia */
+      const s = await q`select count(*) filter (where fim)::int as n, extract(epoch from max(atualizada))::text as u from mesas`, pulso = `${s[0].n}-${s[0].u}-${ver}`;
+      if (p.pulso === pulso) return res.status(200).json({ igual: true, pulso });
+      const mesas = await
         q`select estado, criada, atualizada, extract(epoch from now() - atualizada)::float8 as parada from mesas
           where id = ${ver} or (not fim and atualizada > now() - make_interval(secs => ${jan})) or (fim and atualizada > now() - make_interval(secs => ${fim}))
-          order by criada limit 24`,
-        q`select count(*)::int as n from mesas where fim`]);
-      return res.status(200).json({ terminadas: n[0].n, mesas: mesas.map(m => P.viva(m.estado, { criada: +new Date(m.criada), atualizada: +new Date(m.atualizada), parada: m.parada, ver })) });
+          order by criada limit 24`;
+      return res.status(200).json({ pulso, terminadas: s[0].n, mesas: mesas.map(m => P.viva(m.estado, { criada: +new Date(m.criada), atualizada: +new Date(m.atualizada), parada: m.parada, ver })) });
     }
     const r = await q`select m.id, m.apelido, coalesce((m.estado->>'mv')::float8, 1) as mv, m.criada, m.fim, p.rec->'final' as final, (p.rec->>'winner')::int as winner,
       jsonb_array_length(m.estado->'maos') as maos, extract(epoch from now() - m.atualizada)::float8 as parada from mesas m left join partidas p on p.id = 'mesa-' || m.id order by m.criada desc limit 20000`;
