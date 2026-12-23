@@ -1,4 +1,4 @@
 {
   "regions": ["gru1"],
-  "functions": { "api/*.js": { "maxDuration": 20, "includeFiles": "{engine,bots,mestre,mestre-tabela,mesa,mesas-painel}.js" } }
+  "functions": { "api/*.js": { "maxDuration": 20, "includeFiles": "{engine,bots,mestre,mestre-tabela,mesa,mesas-painel,zap,zap-motor}.js" } }
 }

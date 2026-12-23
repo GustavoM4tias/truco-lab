@@ -18,6 +18,8 @@
   const NODE = typeof module !== 'undefined' && module.exports;
   const E = NODE ? require('./engine.js') : root.TrucoEngine;
   const M = NODE ? require('./mestre.js') : root.TrucoMestre;
+  const Z = NODE ? require('./zap.js') : null; // quem joga as mesas novas da API: o Zap (zap.js). No navegador, a aba Mesa segue com o Mestre
+  const doZap = st => !!Z && st.mv === Z.VERSAO;
   const { RANKS, SUITS, LEVEL_NAME, cardFromId, makeDeck, manilhaRank } = E;
   const NAIPE = { o: '♦', e: '♠', c: '♥', p: '♣', '♦': '♦', '♠': '♠', '♥': '♥', '♣': '♣' };
   const ORD = ['1ª', '2ª', '3ª'];
@@ -38,16 +40,17 @@
     try { return montar0(st); } finally { for (const k in agora) M.TILT[k] = agora[k]; }
   }
   function montar0(st) {
-    const maos = st.maos, nomes = [st.apelido || 'Adversário', 'Mestre'];
+    const maos = st.maos, nomes = [st.apelido || 'Adversário', doZap(st) ? Z.NOME : 'Mestre'];
     const g = new E.Game({
       names: nomes, firstMao: st.comeca ? 1 : 0, seed: 'mesa:' + st.id,
-      players: [{ type: 'humano', id: 'mesa', apelido: st.apelido || null }, { type: 'bot', id: 'mestre' }],
+      players: [{ type: 'humano', id: 'mesa', apelido: st.apelido || null }, { type: 'bot', id: doZap(st) ? 'zap' : 'mestre' }],
       dealFn: no => {
         const m = maos[no - 1], usados = new Set([m.vira].concat(m.cartas));
         return { hands: [makeDeck().map(c => c.id).filter(id => !usados.has(id)).slice(0, 3), m.cartas], vira: m.vira };
       }
     });
     const rng = E.rngFrom(E.sha256('mesa:' + st.id + ':mestre')), mem = M.newMem(null); // sem memória de outras partidas: a mesa é refeita do zero a cada lance e precisa dar sempre o mesmo resultado
+    const zap = doZap(st) ? Z.criar(g, rng) : null;
     const feed = [];
     let corte = 0, hi = 0, ai = 0, precisa = 'mao';
     g.on(ev => { const t = texto(ev, [nomes[0], st.jogador || 'Jogador'], g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'jogador' : 'adversario' }, t)); });
@@ -71,7 +74,7 @@
       }
       if (h.phase === 'reveal') { g.act(h.turn, { type: 'hide' }); continue; }
       if (h.turn === 1) {
-        let a = M.decide(g.viewFor(1), rng, mem);
+        let a = zap ? zap(g.viewFor(1)) : M.decide(g.viewFor(1), rng, mem);
         if (!g.isLegal(1, a)) a = g.legal(1)[0];
         g.act(1, a); continue;
       }
@@ -181,7 +184,7 @@
     const acao = String(b.acao || '').toLowerCase();
     if (acao === 'nova') {
       const c = String(b.comeca || 'adversario').toLowerCase();
-      st = { v: 1, mv: M.VERSAO, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      st = { v: 1, mv: Z ? Z.VERSAO : M.VERSAO, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
       return Object.assign({ estado: st }, foto(st));
     }
     if (!st) throw new Error('mesa não encontrada');
@@ -205,6 +208,7 @@
     return Object.assign({ estado: novo }, foto(novo)); // se o lance for inválido, foto() lança e nada é gravado
   }
 
-  const api = { aplicar, foto, carta, NAIPE, opcoes, montar }; // montar: usado pelo estudo (ml/mesas.js)
+  const conhecida = mv => !(mv > M.VERSAO) || (!!Z && mv === Z.VERSAO); // versões 13 a 21.3: o motor delas não está mais aqui
+  const api = { VERSAO: Z ? Z.VERSAO : M.VERSAO, conhecida, aplicar, foto, carta, NAIPE, opcoes, montar }; // montar: usado pelo estudo (ml/mesas.js)
   if (NODE) module.exports = api; else root.TrucoMesa = api;
 })(typeof window !== 'undefined' ? window : globalThis);
