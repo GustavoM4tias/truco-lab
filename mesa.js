@@ -18,7 +18,7 @@
   const NODE = typeof module !== 'undefined' && module.exports;
   const E = NODE ? require('./engine.js') : root.TrucoEngine;
   const M = NODE ? require('./mestre.js') : root.TrucoMestre;
-  const Z = NODE ? require('./zap.js') : null; // quem joga as mesas novas da API: o Zap (zap.js). No navegador, a aba Mesa segue com o Mestre
+  const Z = NODE ? require('./zap.js') : null; // o Zap jogou a API em 23/12/2026; as mesas dele (mv 102) continuam com ele. Mesas novas: o Mestre
   const doZap = st => !!Z && st.mv === Z.VERSAO;
   const { RANKS, SUITS, LEVEL_NAME, cardFromId, makeDeck, manilhaRank } = E;
   const NAIPE = { o: '♦', e: '♠', c: '♥', p: '♣', '♦': '♦', '♠': '♠', '♥': '♥', '♣': '♣' };
@@ -184,7 +184,7 @@
     const acao = String(b.acao || '').toLowerCase();
     if (acao === 'nova') {
       const c = String(b.comeca || 'adversario').toLowerCase();
-      st = { v: 1, mv: Z ? Z.VERSAO : M.VERSAO, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      st = { v: 1, mv: M.VERSAO, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
       return Object.assign({ estado: st }, foto(st));
     }
     if (!st) throw new Error('mesa não encontrada');
@@ -209,6 +209,6 @@
   }
 
   const conhecida = mv => !(mv > M.VERSAO) || (!!Z && mv === Z.VERSAO); // versões 13 a 21.3: o motor delas não está mais aqui
-  const api = { VERSAO: Z ? Z.VERSAO : M.VERSAO, conhecida, aplicar, foto, carta, NAIPE, opcoes, montar }; // montar: usado pelo estudo (ml/mesas.js)
+  const api = { VERSAO: M.VERSAO, conhecida, aplicar, foto, carta, NAIPE, opcoes, montar }; // montar: usado pelo estudo (ml/mesas.js)
   if (NODE) module.exports = api; else root.TrucoMesa = api;
 })(typeof window !== 'undefined' ? window : globalThis);
