@@ -18,8 +18,9 @@
   const NODE = typeof module !== 'undefined' && module.exports;
   const E = NODE ? require('./engine.js') : root.TrucoEngine;
   const M = NODE ? require('./mestre.js') : root.TrucoMestre;
-  const Z = NODE ? require('./zap.js') : null; // o Zap jogou a API em 23/12/2026; as mesas dele (mv 102) continuam com ele. Mesas novas: o Mestre
-  const doZap = st => !!Z && st.mv === Z.VERSAO;
+  const Z = NODE ? require('./zap.js') : null; // o Zap jogou a API em 23/12/2026; as mesas dele (mv 102) continuam com ele. Mesas novas: o Mestre 21.4
+  const V3 = NODE ? require('./mestre3.js') : null; // versão 21.4: joga as mesas novas da API. As da 12.1 e do Zap seguem com quem começou
+  const doZap = st => !!Z && st.mv === Z.VERSAO, do3 = st => !!V3 && st.mv === V3.VERSAO;
   const { RANKS, SUITS, LEVEL_NAME, cardFromId, makeDeck, manilhaRank } = E;
   const NAIPE = { o: '♦', e: '♠', c: '♥', p: '♣', '♦': '♦', '♠': '♠', '♥': '♥', '♣': '♣' };
   const ORD = ['1ª', '2ª', '3ª'];
@@ -52,7 +53,7 @@
     const rng = E.rngFrom(E.sha256('mesa:' + st.id + ':mestre')), mem = M.newMem(null); // sem memória de outras partidas: a mesa é refeita do zero a cada lance e precisa dar sempre o mesmo resultado
     const zap = doZap(st) ? Z.criar(g, rng) : null;
     const feed = [];
-    let corte = 0, hi = 0, ai = 0, precisa = 'mao';
+    let corte = 0, hi = 0, ai = 0, ei = 0, precisa = 'mao';
     g.on(ev => { const t = texto(ev, [nomes[0], st.jogador || 'Jogador'], g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'jogador' : 'adversario' }, t)); });
     const fecharMao = () => { // troca as cartas de enfeite do adversário pelo que realmente se viu
       const rec = g.h.rec, m = maos[hi];
@@ -70,13 +71,18 @@
         fecharMao();
         if (ai < maos[hi].acts.length) throw new Error('há lances informados depois do fim da mão ' + (hi + 1));
         if (hi + 1 >= maos.length) { precisa = 'mao'; break; }
-        g.act(0, { type: 'next' }); hi++; ai = 0; continue;
+        g.act(0, { type: 'next' }); hi++; ai = 0; ei = 0; continue;
       }
       if (h.phase === 'reveal') { g.act(h.turn, { type: 'hide' }); continue; }
       if (h.turn === 1) {
-        let a = zap ? zap(g.viewFor(1)) : M.decide(g.viewFor(1), rng, mem);
+        const v = g.viewFor(1), eu = do3(st) ? (maos[hi].eu = maos[hi].eu || []) : null, ja = eu && eu[ei]; // 21.4: cada lance do Mestre fica gravado na mesa (eu), então ela refaz igual mesmo que o motor mude
+        let a = null;
+        if (ja) { a = { type: ja[0] }; if (ja[0] === 'play') { a.index = v.hand.findIndex(c => c.id === ja[1]); if (ja[2]) a.cov = true; } V3.observar(v, mem); }
+        else if (eu) { const r3 = E.rngFrom(E.sha256('mesa:' + st.id + ':' + hi + ':' + ei)); try { a = V3.decide(v, r3, mem); } catch (e) { a = null; } if (!a) a = M.decide(v, r3, M.newMem(null)); } // se o motor novo falhar, a 12.1 responde
+        else a = zap ? zap(v) : M.decide(v, rng, mem);
         if (!g.isLegal(1, a)) a = g.legal(1)[0];
-        g.act(1, a); continue;
+        if (eu && !ja) eu.push(a.type === 'play' ? [a.type, v.hand[a.index].id].concat(a.cov ? [1] : []) : [a.type]);
+        ei++; g.act(1, a); continue;
       }
       const acts = maos[hi].acts;
       if (ai >= acts.length) { precisa = 'jogada'; break; }
@@ -184,7 +190,7 @@
     const acao = String(b.acao || '').toLowerCase();
     if (acao === 'nova') {
       const c = String(b.comeca || 'adversario').toLowerCase();
-      st = { v: 1, mv: M.VERSAO, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      st = { v: 1, mv: V3 ? V3.VERSAO : M.VERSAO, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
       return Object.assign({ estado: st }, foto(st));
     }
     if (!st) throw new Error('mesa não encontrada');
@@ -208,7 +214,7 @@
     return Object.assign({ estado: novo }, foto(novo)); // se o lance for inválido, foto() lança e nada é gravado
   }
 
-  const conhecida = mv => !(mv > M.VERSAO) || (!!Z && mv === Z.VERSAO); // versões 13 a 21.3: o motor delas não está mais aqui
-  const api = { VERSAO: M.VERSAO, conhecida, aplicar, foto, carta, NAIPE, opcoes, montar }; // montar: usado pelo estudo (ml/mesas.js)
+  const conhecida = mv => !(mv > M.VERSAO) || (!!Z && mv === Z.VERSAO) || (!!V3 && mv === V3.VERSAO); // versões 13 a 21.3: o motor delas não está mais aqui
+  const api = { VERSAO: V3 ? V3.VERSAO : M.VERSAO, conhecida, aplicar, foto, carta, NAIPE, opcoes, montar }; // montar: usado pelo estudo (ml/mesas.js)
   if (NODE) module.exports = api; else root.TrucoMesa = api;
 })(typeof window !== 'undefined' ? window : globalThis);

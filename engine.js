@@ -245,7 +245,8 @@
         value: h.value, pending: h.pending ? { by: h.pending.by, level: h.pending.level } : null,
         lastRaiser: h.lastRaiser, canRaise: this.canRaise(p), canFold: this.canFold(p), canCover: this.canCover(),
         score: this.score.slice(), mao: h.mao, dealer: h.dealer, target: this.target,
-        legal: this.legal(p)
+        legal: this.legal(p),
+        ev: h.rec.events.map(e => e.t === 'play' && e.cov && e.p !== p ? Object.assign({}, e, { c: null }) : e) // o que aconteceu nesta mão; a carta coberta do outro não aparece
       };
     }
 
