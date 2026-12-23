@@ -19,7 +19,7 @@
   async function render(root, X) {
     const { h, Net, when } = X, pct = (x, d) => X.pct(x, d).replace('.', ','), por = (el, ...f) => el.replaceChildren(...f.filter(x => x != null && x !== '')), eu = ++vez, ativo = () => eu === vez && tela.isConnected && !root.hidden;
     let mesas = [], atual = 0, terminadas = null, seguindo = null, ultimaViva = Date.now(), relogio = null, assinatura = '', lendo = false, lidoEm = Date.now(), emJogo = null;
-    const elVivo = h('div', { class: 'vivo' }), elResumo = h('div', { class: 'box' }), elVersoes = h('div', { class: 'box' }), elLista = h('div', { class: 'box' });
+    const elVivo = h('div', { class: 'vivo' }), elResumo = h('div', { class: 'box resumo' }), elVersoes = h('details', { class: 'box versoes-caixa' }), elLista = h('div', { class: 'box' });
     const nomeVersoes = h('summary', { class: 'inp' }), listaVersoes = h('div', { class: 'menu-versoes' }), selVersao = h('details', { class: 'versoes' }, nomeVersoes, listaVersoes), selSit = h('select', { class: 'inp', onchange: e => mudar({ sit: e.target.value }) });
     const fechaMenu = e => { if (!selVersao.isConnected) return document.removeEventListener('pointerdown', fechaMenu); if (!selVersao.contains(e.target)) selVersao.open = false; };
     document.addEventListener('pointerdown', fechaMenu); selVersao.addEventListener('keydown', e => { if (e.key === 'Escape' && selVersao.open) { selVersao.open = false; nomeVersoes.focus(); } });
@@ -28,7 +28,7 @@
       h('label', { class: 'f' }, 'Situação', selSit),
       h('label', { class: 'f' }, 'Apelido ou nº da mesa', h('input', { class: 'inp', type: 'search', value: F.busca, oninput: e => mudar({ busca: e.target.value }) })),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: F.testes, onchange: e => mudar({ testes: e.target.checked }) }), 'Incluir testes'));
-    const tela = h('div', { class: 'setup' }, h('div', {}, h('h2', {}, 'Histórico'), X.abas()), filtros, elResumo, elVivo, elVersoes, elLista);
+    const tela = h('div', { class: 'setup pagina' }, X.cabecalho('Histórico', 'Partidas jogadas pela API: acompanhe as que estão em andamento e reveja as que já terminaram.', X.abas()), filtros, elResumo, elVivo, elLista, elVersoes);
     root.replaceChildren(tela);
     elResumo.append(h('p', { class: 'sub' }, 'Lendo as partidas…')); elVersoes.hidden = elLista.hidden = true;
 
@@ -72,7 +72,7 @@
         uma === atual && !bus ? h('div', { class: 'meta' }, h('span', {}, `Meta de ${META} partidas: ${Math.min(c.n, META)} de ${META}`), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, 100 * c.n / META)}%` }))) : null);
       // versão a versão
       elVersoes.hidden = false;
-      elVersoes.replaceChildren(h('h4', {}, 'Comparar versões'), h('p', { class: 'muted hist-dica' }, 'Marque duas ou mais para somar o resultado delas.'), h('div', { class: 'scroll' }, h('table', { class: 't' },
+      elVersoes.replaceChildren(h('summary', {}, 'Comparar versões'), h('p', { class: 'muted hist-dica' }, 'Marque duas ou mais para somar o resultado delas.'), h('div', { class: 'scroll' }, h('table', { class: 't' },
         h('thead', {}, h('tr', {}, ['Somar', 'Versão', 'Partidas', 'Vitórias', 'Adversários', 'Faixa provável', 'Interrompidas'].map(x => h('th', {}, x)))),
         h('tbody', {}, versoes.map(v => { const k = conta(todas.filter(m => m.mv === v)), i = margem(k.v, k.n), ir = () => mudar({ versoes: [v] });
           return h('tr', { class: 'click' + (escolhida(v) ? ' me' : '') + (k.n && k.n < 30 ? ' pouco' : ''), onclick: ir }, h('td', { class: 'marca', onclick: e => e.stopPropagation() }, h('label', {}, h('input', { type: 'checkbox', 'data-k': 't' + v, 'aria-label': `Somar: ${rot(v)}`, checked: escolhida(v), onchange: () => alternar(v) }))),
@@ -102,22 +102,37 @@
 
     /* ---------- ao vivo ---------- */
     function seguir(id) { seguindo = seguindo === id ? null : id; assinatura = ''; if (seguindo) elVivo.scrollIntoView({ block: 'start' }); consultar(); }
-    const cor = id => /[♦♥]$/.test(id) ? ' red' : '';
-    const carta = c => !c ? h('span', { class: 'chip vaga' }, '') : c.coberta ? h('span', { class: 'chip cov' }, 'cob.') : h('span', { class: 'chip' + cor(c.carta) }, c.carta);
+    const vermelha = id => /[♦♥]$/.test(id);
+    const mcarta = (id, cls = '') => h('span', { class: 'mc ' + (vermelha(id) ? 'red ' : '') + cls }, h('b', {}, id.slice(0, -1)), h('i', {}, id.slice(-1)));
+    const verso = () => h('span', { class: 'mc verso', title: 'carta ainda não jogada' });
+    const vaga = () => h('span', { class: 'mc vaga' });
+    const jogada = (c, venceu) => !c ? vaga() : c.coberta ? h('span', { class: 'mc verso coberta', title: 'jogada coberta' }, 'cob.') : mcarta(c.carta, venceu ? 'venceu' : '');
     function cartao(m) {
-      const seg = seguindo === m.id, viva = andando(m);
-      const est = m.fim ? (m.vencedor === 'jogador' ? `${quem(m.versao)} venceu` : 'Adversário venceu') : m.precisa === 'mao' ? 'esperando a próxima mão' : m.pedido ? (m.pedido.de === 'jogador' ? `${quem(m.versao)} pediu ${m.pedido.valor}, falta a resposta` : `adversário pediu ${m.pedido.valor}`) : 'vez do adversário';
-      const linhas = m.lances.map(l => h('div', { class: l.tipo === 'vaza' || l.tipo === 'mao' || l.tipo === 'fim' ? 'k' : '' }, l.texto));
-      if (m.completo) { let no = 0; m.lances.forEach((l, i) => { if (l.mao !== no) { no = l.mao; linhas[i] = h('div', {}, h('b', { class: 'mao-no' }, `Mão ${no}`), linhas[i]); } }); }
+      const seg = seguindo === m.id, viva = andando(m), nos = quem(m.versao), pessoa = m.apelido || 'Adversário';
+      const vez = !viva || m.precisa === 'mao' ? null : 'pessoa'; // o nosso lado responde na hora: a espera é sempre pela outra pessoa
+      const est = m.fim ? `Fim de jogo: ${m.vencedor === 'jogador' ? nos : pessoa} venceu` : !viva ? 'Partida parada' : m.precisa === 'mao' ? 'Esperando as cartas da próxima mão' : m.pedido ? (m.pedido.de === 'jogador' ? `${nos} pediu ${m.pedido.valor}: falta a resposta` : `${pessoa} pediu ${m.pedido.valor}`) : `Vez de ${pessoa}`;
+      const lances = m.lances || [], ultimo = lances[lances.length - 1];
+      const linhas = lances.map(l => h('div', { class: l.tipo === 'vaza' || l.tipo === 'mao' || l.tipo === 'fim' ? 'k' : '' }, l.texto));
+      if (m.completo) { let no = 0; lances.forEach((l, i) => { if (l.mao !== no) { no = l.mao; linhas[i] = h('div', {}, h('b', { class: 'mao-no' }, `Mão ${no}`), linhas[i]); } }); }
+      const vazas = [0, 1, 2].map(i => m.vazas[i] || {});
+      const restam = m.vira && !m.fim ? Math.max(0, 3 - vazas.filter(v => v.adversario).length) : 0;
+      const lado = (cls, nome, pontos, ativo, cartas) => h('div', { class: 'mm-lado ' + cls + (ativo ? ' vez' : '') },
+        h('div', { class: 'mm-nome' }, h('b', {}, nome), h('span', { class: 'mm-pts', title: 'pontos na partida' }, String(pontos))),
+        h('div', { class: 'mm-mao' }, cartas));
       return h('article', { class: 'viva' + (seg ? ' seg' : '') + (viva ? '' : ' parada'), 'data-mesa': m.id },
-        h('header', {}, h('b', {}, m.apelido || 'sem apelido'), h('span', { class: 'pill' + (viva ? ' humano' : '') }, m.fim ? 'terminou' : viva ? 'ao vivo' : 'interrompida'), h('small', { class: 'mono' }, `mesa ${m.id} · ${curto(m.versao)} · ${tempo(m.parada)}`)),
+        h('header', {}, h('span', { class: 'pill' + (viva ? ' humano' : '') }, m.fim ? 'terminou' : viva ? 'ao vivo' : 'interrompida'), h('small', { class: 'mono' }, `mesa ${m.id} · ${curto(m.versao)} · ${tempo(m.parada)}`)),
         m.erro ? h('p', { class: 'lose' }, 'Não consegui refazer esta mesa: ' + m.erro) : null,
-        h('div', { class: 'placar' }, h('span', {}, quem(m.versao)), h('b', {}, String(m.placar.jogador)), h('i', {}, '×'), h('b', {}, String(m.placar.adversario)), h('span', {}, 'Adversário')),
-        h('p', { class: 'muted' }, m.mao ? `Mão ${m.mao} · vale ${m.vale} · ${est}` : 'ainda sem cartas'),
-        m.vira ? h('div', { class: 'mesa-viva' }, h('div', {}, h('small', {}, 'Vira'), h('span', { class: 'chip' + cor(m.vira) }, m.vira)),
-          m.vazas.filter(v => v.jogador || v.adversario).map((v, i) => h('div', { class: v.ganhou ? 'g-' + v.ganhou : '' }, h('small', {}, `${i + 1}ª vaza`), h('span', { class: 'par' }, carta(v.jogador), carta(v.adversario)))),
-          m.cartas.length ? h('div', {}, h('small', {}, `${quem(m.versao)} tem`), h('span', { class: 'par' }, m.cartas.map(c => h('span', { class: 'chip' + cor(c) }, c)))) : null) : null,
-        h('div', { class: 'tl-list lances' + (seg ? ' tudo' : '') }, linhas),
+        h('div', { class: 'minimesa' },
+          lado('cima', nos, m.placar.jogador, false, m.cartas.map(c => mcarta(c))),
+          h('div', { class: 'mm-centro' },
+            h('div', { class: 'mm-vira' }, h('small', {}, 'Vira'), m.vira ? mcarta(m.vira) : vaga()),
+            h('div', { class: 'mm-vazas' }, vazas.map((v, i) => h('div', { class: 'mm-vaza' }, jogada(v.jogador, v.ganhou === 'jogador'), jogada(v.adversario, v.ganhou === 'adversario'),
+              h('small', {}, v.ganhou === 'empate' ? 'empate' : `${i + 1}ª`)))),
+            h('div', { class: 'mm-vale' }, h('small', {}, m.mao ? `Mão ${m.mao}` : 'Mão'), h('b', {}, String(m.vale)), h('small', {}, m.tipo === 'onze' ? 'mão de onze' : m.tipo === 'ferro' ? '11 × 11' : 'vale'))),
+          lado('baixo', pessoa, m.placar.adversario, vez === 'pessoa', Array.from({ length: restam }, verso))),
+        h('p', { class: 'mm-estado' }, est),
+        ultimo && !seg ? h('p', { class: 'mm-ultimo' }, h('small', {}, 'Último lance'), ultimo.texto) : null,
+        seg ? h('div', { class: 'tl-list lances tudo' }, linhas) : null,
         h('button', { class: 'btn', 'data-seg': m.id, onclick: () => seguir(m.id) }, seg ? 'Fechar lances' : 'Ver todos os lances'));
     }
     function desenharVivo(l) {
@@ -125,8 +140,10 @@
       const horas = () => l.forEach(m => { const e = elVivo.querySelector(`[data-mesa="${m.id}"] header small`); if (e) e.textContent = `mesa ${m.id} · ${curto(m.versao)} · ${tempo(m.parada)}`; });
       if (ass === assinatura) return horas(); assinatura = ass; // sem lance novo: só o relógio muda, a tela não pisca
       const foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.seg : null, cx = elVivo.querySelector('.lances.tudo'), rol = cx ? [cx.scrollTop, cx.scrollHeight - cx.scrollTop - cx.clientHeight < 30] : null;
+      // interrompida ou com erro sai do ao vivo (fica na lista abaixo); só volta se você a abrir por lá
+      l = l.filter(m => m.id === seguindo || m.fim || (andando(m) && !m.erro));
       const vivasAgora = l.filter(andando).length;
-      por(elVivo, h('div', { class: 'vivo-topo' }, h('span', { class: 'ponto' + (vivasAgora ? ' on' : '') }), h('b', {}, vivasAgora ? `${vivasAgora} ${vivasAgora === 1 ? 'partida' : 'partidas'} ao vivo` : 'Nenhuma partida ao vivo'), h('small', {}, 'Atualiza sozinho.')),
+      por(elVivo, h('div', { class: 'vivo-topo' }, h('span', { class: 'ponto' + (vivasAgora ? ' on' : '') }), h('b', {}, vivasAgora ? `${vivasAgora} ${vivasAgora === 1 ? 'partida' : 'partidas'} ao vivo` : 'Nenhuma partida ao vivo'), h('small', {}, 'Atualiza sozinho a cada poucos segundos. Partida sem lance há mais de 3 minutos sai daqui e vai para a lista, em Interrompidas.')),
         l.length ? h('div', { class: 'vivas' }, l.map(cartao)) : '');
       const nx = elVivo.querySelector('.lances.tudo'); if (nx) nx.scrollTop = !rol || rol[1] ? nx.scrollHeight : rol[0]; // acompanha o fim, a menos que você tenha subido para ler
       if (foco) { const b = elVivo.querySelector(`[data-seg="${foco}"]`); if (b) b.focus({ preventScroll: true }); }

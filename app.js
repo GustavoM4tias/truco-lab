@@ -27,8 +27,6 @@
   const SPEEDS = { lento: 1400, normal: 800, rapido: 280 };
   const HOSTED = location.protocol === 'https:';
   const K_APELIDO = 'trucolab.apelido', K_PASSE = 'trucolab.passe';
-  const K_MEM = 'trucolab.memoria';
-  const memLigada = () => Store.get(K_MEM) === 1; // desligada por padrão
   const apelido = () => String(Store.get(K_APELIDO, '') || '').trim().slice(0, 24);
   const noBanco = () => Net.ok && Net.info && Net.info.hospedado;   // versão hospedada, gravando no banco
   const noDisco = () => Net.ok && !noBanco();                       // servidor local, gravando em dados/
@@ -111,7 +109,7 @@
   }
 
   /* =====================================================================
-   * Tela de partida (humano × bot, ou bot × bot com cartas abertas)
+   * Tela de partida (você × Mestre)
    * ===================================================================== */
   class GameScreen {
     constructor(root, cfg) {
@@ -346,8 +344,6 @@
       const sc = p => h('div', { class: 'sc' + (g.score[p] > g.score[1 - p] ? ' lead' : '') }, h('span', {}, names[p]), h('b', {}, String(g.score[p])), pips(g.score[p]));
       const log = h('div', { class: 'log' }, this.log.map(l => h('div', { class: l.c }, l.s)));
       setTimeout(() => { log.scrollTop = log.scrollHeight; }, 0);
-      const speed = h('select', { onchange: e => { this.delay = SPEEDS[e.target.value]; } },
-        ['lento', 'normal', 'rapido'].map(k => h('option', { value: k, selected: SPEEDS[k] === this.delay }, k === 'rapido' ? 'Rápido' : k[0].toUpperCase() + k.slice(1))));
       const ctrl = h('div', { class: 'ctrl' });
       if (this.god) {
         ctrl.append(h('button', { class: 'btn', onclick: () => { this.paused = !this.paused; this.loop(); } }, this.paused ? '▶ Continuar' : '⏸ Pausar'));
@@ -356,7 +352,6 @@
       ctrl.append(h('button', { class: 'btn', onclick: () => this.exit() }, g.over ? 'Voltar' : 'Abandonar'));
       return h('aside', { class: 'side' },
         h('div', { class: 'box' }, h('h4', {}, 'Placar · até ' + g.target), h('div', { class: 'score' }, sc(0), sc(1))),
-        h('div', { class: 'box' }, h('h4', {}, 'Velocidade dos bots'), speed),
         h('div', { class: 'box' }, h('h4', {}, 'Lances da partida'), log),
         this.seedBox(),
         h('div', { class: 'box' }, ctrl));
@@ -383,8 +378,8 @@
   /* =====================================================================
    * Abas
    * ===================================================================== */
-  const views = { play: $('#view-play'), bots: $('#view-bots'), history: $('#view-history'), data: $('#view-data'), rules: $('#view-rules'), mesa: $('#view-mesa') };
-  const screens = { play: null, bots: null };
+  const views = { play: $('#view-play'), history: $('#view-history'), data: $('#view-data'), rules: $('#view-rules') };
+  const screens = { play: null };
 
   function showTab(t) {
     if (convidado() && !ABAS_CONVIDADO[t]) t = 'play';
@@ -392,18 +387,13 @@
     for (const k in views) views[k].hidden = k !== t;
     if (t === 'history') renderHistory();
     if (t === 'data') renderData();
-    if (t === 'mesa' && window.TrucoMesaUI) window.TrucoMesaUI.render(views.mesa);
   }
   document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
-  function meter(label, n) { return h('div', { class: 'meter' }, label, h('i', {}, [1, 2, 3, 4, 5].map(i => h('s', { class: i <= n ? 'on' : '' })))); }
-  function botCard(p, sel, onpick) {
-    return h('button', { class: 'bot-card' + (sel ? ' sel' : ''), onclick: onpick },
-      h('span', { class: 'em' }, p.emoji), h('b', {}, p.name), h('p', {}, p.desc),
-      meter('Agressividade', p.tags.agressividade), meter('Blefe', p.tags.blefe));
-  }
   const pick = (opts, val, on) => h('select', { onchange: e => on(e.target.value) }, opts.map(([k, t]) => h('option', { value: k, selected: String(k) === String(val) }, t)));
-  const speedSel = (val, on) => pick([['lento', 'Lenta'], ['normal', 'Normal'], ['rapido', 'Rápida']], val, on);
+  /* cabeçalho e moldura iguais em todas as abas */
+  const cabecalho = (titulo, sub, ...acoes) => h('header', { class: 'pag-topo' }, h('div', {}, h('h2', {}, titulo), sub ? h('p', { class: 'sub' }, sub) : null), acoes.length ? h('div', { class: 'pag-acoes' }, acoes) : null);
+  const pagina = (...kids) => h('div', { class: 'setup pagina' }, kids);
   const storageNote = () => h('p', { class: 'note' }, noBanco()
     ? 'Gravando no banco: cada partida terminada é enviada para o estudo, com as cartas dos dois lados, cada lance e o tempo de cada decisão. Só o apelido identifica quem jogou.'
     : Net.ok
@@ -412,55 +402,35 @@
       ? 'Versão hospedada: as partidas ficam salvas neste navegador, neste aparelho (últimas 40). Ao terminar, vá em Histórico e use "Exportar partidas" para levar o arquivo ao computador.'
       : 'Sem o servidor local, as partidas ficam só neste navegador (últimas 40). Abra pelo arquivo "Iniciar Truco Lab.bat" para gravar tudo em disco.');
 
-  /* ---------- Jogar (você × bot) ---------- */
-  const playCfg = { bot: B.PROFILES.some(p => p.id === 'mestre') ? 'mestre' : 'estrategista', first: 'sorteio', speed: 'normal', clock: 0 };
+  /* ---------- Jogar (você × Mestre), sempre no modo padrão de treino ---------- */
   function renderPlay() {
     if (screens.play) { screens.play.destroy(); screens.play = null; }
-    const grid = h('div', { class: 'bot-grid' });
-    if (convidado()) playCfg.bot = 'mestre';
-    const draw = () => grid.replaceChildren(...B.PROFILES.filter(p => !convidado() || p.id === 'mestre').map(p => botCard(p, p.id === playCfg.bot, () => { playCfg.bot = p.id; draw(); })));
-    draw();
-    views.play.replaceChildren(h('div', { class: 'setup' },
-      h('div', {}, h('h2', {}, 'Jogar contra um bot'), h('p', { class: 'sub' }, 'Truco paulista 1x1, até 12 pontos. O bot só enxerga as próprias cartas e a mesa — nunca a sua mão.')),
-      h('div', {}, h('h4', { class: 'eyebrow' }, 'Escolha o adversário'), grid),
-      h('div', { class: 'row' },
-        h('label', { class: 'f' }, 'Seu apelido', h('input', { class: 'inp', maxlength: 24, value: apelido(), placeholder: 'para separar as suas partidas', oninput: e => Store.set(K_APELIDO, e.target.value.trim()) })),
-        h('label', { class: 'f' }, 'Quem é mão na primeira', pick([['sorteio', 'Sorteio'], ['voce', 'Você'], ['bot', 'Bot']], playCfg.first, v => { playCfg.first = v; })),
-        h('label', { class: 'f' }, 'Velocidade do bot', speedSel(playCfg.speed, v => { playCfg.speed = v; })),
-        h('label', { class: 'f' }, 'Relógio por jogada', pick([[0, 'Sem relógio'], [30, '30 segundos'], [15, '15 segundos']], playCfg.clock, v => { playCfg.clock = +v; })),
-        Voz.opcoesEl(h, renderPlay),
-        h('label', { class: 'voz-liga', for: 'mem-on' }, h('input', { type: 'checkbox', id: 'mem-on', checked: memLigada(), onchange: e => Store.set(K_MEM, e.target.checked ? 1 : 0) }), ' O Mestre lembra das minhas partidas anteriores (desligado: ele só lê o seu jogo durante a partida)'),
-        h('button', { class: 'btn gold big', onclick: startPlay }, 'Começar partida')),
+    const campo = h('input', { class: 'inp', maxlength: 24, value: apelido(), placeholder: 'para separar as suas partidas', oninput: e => Store.set(K_APELIDO, e.target.value.trim()), onkeydown: e => { if (e.key === 'Enter') startPlay(); } });
+    views.play.replaceChildren(h('div', { class: 'inicio' },
+      h('div', { class: 'box inicio-cartao' },
+        h('span', { class: 'inicio-marca', 'aria-hidden': 'true' }, '♣'),
+        h('h2', {}, 'Treinar contra o Mestre'),
+        h('p', { class: 'sub' }, 'Truco paulista 1x1, até 12 pontos. Ele só enxerga as próprias cartas e a mesa, nunca a sua mão.'),
+        h('label', { class: 'f' }, 'Seu apelido', campo),
+        h('button', { class: 'btn gold big', onclick: startPlay }, 'Começar partida'),
+        h('details', { class: 'acess', open: Voz.ligado() }, h('summary', {}, 'Acessibilidade'), Voz.opcoesEl(h, renderPlay))),
       storageNote()));
   }
-  /* memória do Mestre: antes da partida, busca o que ele já observou deste apelido em partidas anteriores */
-  /* devolve como ficou: null (não é o Mestre), 'desligada', 'nenhuma' (sem perfil), 'apelido' ou 'geral' */
-  async function carregarPerfil(botId) {
+  async function carregarPerfil() { // modo padrão: o Mestre lê o seu jogo só durante a partida
     const M = window.TrucoMestre;
     if (!M || !M.setPrior) return null;
     M.setPrior(null);
-    if (botId !== 'mestre') return null;
-    if (!memLigada()) return 'desligada';
-    if (!Net.ok) return 'nenhuma';
-    try {
-      const r = await Promise.race([Net.get('/api/perfil?apelido=' + encodeURIComponent(apelido())), new Promise((_, no) => setTimeout(() => no(new Error('demorou')), 2500))]);
-      if (!r || !r.perfil) return 'nenhuma';
-      const p = Object.assign({}, r.perfil);
-      if (r.de !== 'apelido') { const t = (+p.R || 0) + (+p.A || 0), k = t > 6 ? 6 / t : 1; for (const c of M.CONT) p[c] = (+p[c] || 0) * k; } // jogador novo: média de todos, com peso menor
-      M.setPrior(p);
-      return r.de === 'apelido' ? 'apelido' : 'geral';
-    } catch (e) { return 'nenhuma'; } // sem perfil: começa do zero
+    return 'desligada';
   }
   async function startPlay() {
     if (convidado() && !apelido()) { alert('Escreva um apelido para começar.'); const i = views.play.querySelector('.inp'); if (i) i.focus(); return; }
     if (screens.play) screens.play.destroy();
-    const memoria = await carregarPerfil(playCfg.bot);
-    const botId = playCfg.bot, p = profile(botId);
-    const first = playCfg.first === 'voce' ? 0 : playCfg.first === 'bot' ? 1 : undefined;
+    const memoria = await carregarPerfil();
+    const botId = B.PROFILES.some(p => p.id === 'mestre') ? 'mestre' : 'estrategista', p = profile(botId);
     screens.play = new GameScreen(views.play, {
       kind: 'humano', names: ['Você', p.name], bots: [null, B.createBot(botId)], botIds: [null, botId],
       players: [{ type: 'humano', id: 'humano' }, B.playerMeta(botId)],
-      firstMao: first, speed: playCfg.speed, clock: playCfg.clock, memoria,
+      speed: 'normal', clock: 0, memoria,
       onExit: renderPlay, onAgain: startPlay
     });
     toBoard(views.play);
@@ -468,91 +438,15 @@
   /* no celular, a mesa começa no topo da tela (placar, mesa, mão e botões juntos) */
   function toBoard(v) { if (innerWidth <= 620) v.scrollIntoView({ block: 'start' }); }
 
-  /* ---------- Bot × Bot ---------- */
-  const botsCfg = { a: 'estrategista', b: 'blefador', speed: 'normal', n: 200 };
-  function renderBots() {
-    if (screens.bots) { screens.bots.destroy(); screens.bots = null; }
-    const sel = k => pick(B.PROFILES.map(p => [p.id, `${p.emoji} ${p.name}`]), botsCfg[k], v => { botsCfg[k] = v; });
-    const out = h('div', {});
-    const prog = h('div', { class: 'progress', hidden: true }, h('i', {}));
-    views.bots.replaceChildren(h('div', { class: 'setup' },
-      h('div', {}, h('h2', {}, 'Bot × Bot'), h('p', { class: 'sub' }, 'Assista a uma partida de cartas abertas, ou simule centenas para gerar dados e comparar perfis.')),
-      h('div', { class: 'row' },
-        h('label', { class: 'f' }, 'Bot de baixo (A)', sel('a')),
-        h('label', { class: 'f' }, 'Bot de cima (B)', sel('b')),
-        h('label', { class: 'f' }, 'Velocidade', speedSel(botsCfg.speed, v => { botsCfg.speed = v; }))),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn gold big', onclick: startWatch }, '▶ Assistir uma partida'),
-        h('label', { class: 'f' }, 'Nº de partidas', pick([[50, '50'], [200, '200'], [1000, '1000'], [5000, '5000']], botsCfg.n, v => { botsCfg.n = +v; })),
-        h('button', { class: 'btn big', onclick: () => startBatch(prog, out) }, 'Simular em lote')),
-      h('p', { class: 'note' }, noDisco() ? 'As partidas simuladas são gravadas inteiras em dados/selfplay/ e entram na aba Dados.' : 'Sem o servidor local, a simulação mostra só o resultado e não grava as partidas.'),
-      prog, out));
-  }
-  function startWatch() {
-    if (screens.bots) screens.bots.destroy();
-    const a = profile(botsCfg.a), b = profile(botsCfg.b);
-    const names = a.id === b.id ? [a.name + ' (A)', b.name + ' (B)'] : [a.name, b.name];
-    screens.bots = new GameScreen(views.bots, {
-      kind: 'bots', names, bots: [(window.TrucoMestre && window.TrucoMestre.setPrior && window.TrucoMestre.setPrior(null), B.createBot(a.id)), B.createBot(b.id)], botIds: [a.id, b.id],
-      players: [B.playerMeta(a.id), B.playerMeta(b.id)], speed: botsCfg.speed,
-      onExit: renderBots, onAgain: startWatch
-    });
-    toBoard(views.bots);
-  }
-  async function startBatch(prog, out) {
-    const a = botsCfg.a, b = botsCfg.b, n = botsCfg.n;
-    prog.hidden = false;
-    const bar = prog.firstChild;
-    out.replaceChildren();
-    let res;
-    if (noDisco()) {
-      bar.style.width = '35%';
-      try { res = await Net.post('/api/simular', { a, b, n }); }
-      catch (e) { prog.hidden = true; out.replaceChildren(h('p', { class: 'note' }, 'A simulação falhou no servidor local.')); return; }
-    } else {
-      const wins = [0, 0], pts = [0, 0];
-      let hands = 0, done = 0;
-      const t0 = performance.now();
-      await new Promise(ok => (function chunk() {
-        const end = Math.min(n, done + 10);
-        for (; done < end; done++) {
-          const g = B.simulateMatch(a, b, { firstMao: done % 2 });
-          wins[g.matchWinner]++; pts[0] += g.score[0]; pts[1] += g.score[1]; hands += g.record.hands.length;
-        }
-        bar.style.width = (done / n * 100) + '%';
-        done < n ? setTimeout(chunk, 0) : ok();
-      })());
-      res = { a, b, n, wins, pts, hands, ms: Math.round(performance.now() - t0), arquivo: null };
-    }
-    prog.hidden = true;
-    out.replaceChildren(batchView(res));
-  }
-  function batchView(r) {
-    const pa = profile(r.a), pb = profile(r.b);
-    const ic = A.wilson(r.wins[0], r.n);
-    const claro = ic.lo > 0.5 || ic.hi < 0.5;
-    return h('div', { class: 'box' }, h('h4', {}, `Resultado · ${r.n} partidas · ${(r.ms / 1000).toFixed(1)} s`),
-      h('div', { class: 'row vs' },
-        h('b', {}, `${pa.emoji} ${pa.name}`), h('b', { class: r.wins[0] >= r.wins[1] ? 'win' : '' }, pct(r.wins[0] / r.n, 1)),
-        h('span', { class: 'muted' }, 'contra'),
-        h('b', {}, `${pb.emoji} ${pb.name}`), h('b', { class: r.wins[1] > r.wins[0] ? 'win' : '' }, pct(r.wins[1] / r.n, 1))),
-      h('div', { class: 'bar' }, h('i', { style: `width:${r.wins[0] / r.n * 100}%` }), h('i', { style: `width:${r.wins[1] / r.n * 100}%` })),
-      h('p', { class: 'sub tight' },
-        `Intervalo de confiança de 95% para ${pa.name}: ${pct(ic.lo)} a ${pct(ic.hi)}. `,
-        claro ? 'O intervalo não cruza 50%: a diferença é real, não é só sorte. ' : 'O intervalo cruza 50%: com este número de partidas, não dá para dizer quem é melhor. ',
-        `Média de ${(r.hands / r.n).toFixed(1)} mãos por partida.`,
-        r.arquivo ? ` Gravado em ${r.arquivo}.` : ''));
-  }
-
   /* ---------- Histórico ---------- */
-  const kindPill = m => h('span', { class: 'pill ' + m.kind }, m.kind === 'humano' ? 'você × bot' : m.kind === 'assistida' ? 'bot × bot' : m.kind === 'mesa' ? 'via API' : m.kind);
+  const kindPill = m => h('span', { class: 'pill ' + m.kind }, m.kind === 'humano' ? 'contra o bot' : m.kind === 'assistida' ? 'bot × bot' : m.kind === 'mesa' ? 'via API' : m.kind);
   let histFonte = 'jogadas'; // 'jogadas' = dentro da plataforma; 'mesa' = partidas vindas da API (Modo Mesa)
-  const abasFonte = () => h('div', { class: 'row hist-fonte', role: 'tablist' }, [['jogadas', 'Na plataforma'], ['mesa', 'Via API']].map(([f, nome]) =>
-    h('button', { class: 'btn' + (histFonte === f ? ' on' : ''), role: 'tab', 'aria-selected': String(histFonte === f), onclick: () => { histFonte = f; renderHistory(); } }, nome)));
+  const abasFonte = () => h('div', { class: 'hist-fonte', role: 'tablist' }, [['jogadas', 'Na plataforma'], ['mesa', 'Via API']].map(([f, nome]) =>
+    h('button', { class: histFonte === f ? 'on' : '', role: 'tab', 'aria-selected': String(histFonte === f), onclick: () => { histFonte = f; renderHistory(); } }, nome)));
   async function renderHistory(detail) {
     const root = views.history;
     if (detail) return root.replaceChildren(detail);
-    if (histFonte === 'mesa' && Net.ok) return window.TrucoHistApi.render(root, { h, Net, when, pct, download, abas: abasFonte, abrir: rec => { if (rec.jogador) rec.names[0] = rec.jogador; renderHistory(matchDetail(A.normalize(rec))); } });
+    if (histFonte === 'mesa' && Net.ok) return window.TrucoHistApi.render(root, { h, Net, when, pct, download, cabecalho, abas: abasFonte, abrir: rec => { if (rec.jogador) rec.names[0] = rec.jogador; renderHistory(matchDetail(A.normalize(rec))); } });
     let matches = [];
     const api = histFonte === 'mesa';
     try { matches = await Data.list(histFonte); } catch (e) { /* mostra vazio */ }
@@ -570,23 +464,22 @@
       catch (err) { alert('Não consegui ler esse arquivo.'); }
       renderHistory();
     } });
-    root.replaceChildren(h('div', { class: 'setup' },
-      h('div', {}, h('h2', {}, 'Histórico'),
-        abasFonte(),
-        h('p', { class: 'sub' }, api
-        ? 'Partidas jogadas pela API ou pela aba Mesa, com as cartas informadas por quem chamou. Só entram aqui as que foram até o fim. Clique numa partida para ver as mãos e cada lance.'
+    root.replaceChildren(pagina(
+      cabecalho('Histórico', api
+        ? 'Partidas jogadas pela API, com as cartas informadas por quem chamou. Só entram as que foram até o fim.'
         : noBanco()
-        ? 'Partidas gravadas no banco' + (apelido() ? ' com o apelido "' + apelido() + '"' : '') + '. Clique numa partida para ver as mãos, as cartas dos dois lados e cada lance.'
+        ? 'Partidas gravadas no banco' + (apelido() ? ' com o apelido "' + apelido() + '"' : '') + '.'
         : Net.ok
-        ? 'Partidas gravadas em disco (dados/partidas.jsonl). Clique numa partida para ver as mãos, as cartas dos dois lados e cada lance.'
-        : 'Partidas guardadas neste navegador (últimas 40). Clique numa partida para ver as mãos, as cartas dos dois lados e cada lance.')),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn', disabled: !matches.length, onclick: () => download(api ? 'truco-lab-partidas-api.json' : 'truco-lab-partidas.json', JSON.stringify(matches, null, 1), 'application/json') }, 'Exportar partidas (.json)'),
-        api ? null : h('button', { class: 'btn', onclick: () => file.click() }, 'Importar partidas (.json)'), file,
-        Net.ok || api ? null : h('button', { class: 'btn', disabled: !matches.length, onclick: () => { if (confirm('Apagar todo o histórico deste navegador?')) { Store.set(K_MATCHES, []); renderHistory(); } } }, 'Limpar histórico')),
-      h('div', { class: 'box' }, h('h4', {}, `Partidas (${matches.length})`),
+        ? 'Partidas gravadas em disco (dados/partidas.jsonl).'
+        : 'Partidas guardadas neste navegador (últimas 40).', abasFonte()),
+      h('div', { class: 'box' },
+        h('div', { class: 'box-topo' }, h('h4', {}, `Partidas (${matches.length})`),
+          h('div', { class: 'ctrl' },
+            h('button', { class: 'btn', disabled: !matches.length, onclick: () => download(api ? 'truco-lab-partidas-api.json' : 'truco-lab-partidas.json', JSON.stringify(matches, null, 1), 'application/json') }, 'Exportar (.json)'),
+            api ? null : h('button', { class: 'btn', onclick: () => file.click() }, 'Importar (.json)'), file,
+            Net.ok || api ? null : h('button', { class: 'btn', disabled: !matches.length, onclick: () => { if (confirm('Apagar todo o histórico deste navegador?')) { Store.set(K_MATCHES, []); renderHistory(); } } }, 'Limpar histórico'))),
         matches.length ? h('div', { class: 'scroll' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, ['Quando', 'Tipo', 'Jogadores', 'Placar', 'Vencedor', 'Mãos'].map(x => h('th', {}, x)))), h('tbody', {}, rows)))
-          : h('p', { class: 'sub' }, api ? 'Nenhuma partida pela API terminou ainda.' : 'Nenhuma partida ainda. Jogue uma na aba Jogar ou assista uma em Bot × Bot.'))));
+          : h('p', { class: 'sub tight' }, api ? 'Nenhuma partida pela API terminou ainda.' : 'Nenhuma partida ainda. Comece uma na aba Jogar.'))));
   }
   function download(name, text, type) {
     const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
@@ -616,7 +509,7 @@
           h('div', { class: 'tl-list' }, lines)));
     });
     const v = m.kind !== 'mesa' && m.seed && m.schema >= 2 ? E.verifyRecord(m) : null;
-    return h('div', { class: 'setup' },
+    return h('div', { class: 'setup pagina' },
       h('div', { class: 'row vs' },
         h('button', { class: 'btn', onclick: () => renderHistory() }, '← Voltar'),
         h('h2', { class: 'flat' }, `${names[0]} × ${names[1]}`), m.final ? h('b', {}, `${m.final[0]} x ${m.final[1]}`) : null,
@@ -625,14 +518,13 @@
   }
 
   /* ---------- Dados (tabela de decisões e perfis) ---------- */
-  const dataCfg = { selfplay: false, antigas: false };
+  const dataCfg = { antigas: false };
   async function renderData() {
     const root = views.data;
-    root.replaceChildren(h('div', { class: 'setup' }, h('h2', {}, 'Dados'), h('p', { class: 'sub dots' }, 'Lendo as partidas e refazendo cada uma no motor')));
+    root.replaceChildren(pagina(cabecalho('Dados'), h('p', { class: 'sub dots' }, 'Lendo as partidas e refazendo cada uma no motor')));
     let recs = [];
     try {
       recs = await Data.list('jogadas');
-      if (dataCfg.selfplay && noDisco()) recs = recs.concat(await Data.list('selfplay', 600));
     } catch (e) { /* segue com o que tem */ }
     await new Promise(r => setTimeout(r, 30));
     const an = A.analyze(recs, { incluirAntigas: dataCfg.antigas });
@@ -656,11 +548,10 @@
       h('td', { class: Math.abs(s.z) > 2.58 ? 'lose' : '' }, s.z.toFixed(2))));
     const atyRows = an.atypical.map(o => h('tr', {}, h('td', {}, who(o.quem)), h('td', {}, `mão ${o.mao_no}`), h('td', {}, o.acao), h('td', {}, o.p_ganhar === '' ? '—' : pct(o.p_ganhar)), h('td', {}, o.motivo)));
 
-    root.replaceChildren(h('div', { class: 'setup' },
-      h('div', {}, h('h2', {}, 'Dados'), h('p', { class: 'sub' }, 'Cada partida gravada é refeita no motor, lance por lance, e vira uma tabela com uma linha por decisão. É dessa tabela que saem os perfis e, depois, o treino do modelo.')),
-      h('div', { class: 'row' }, noDisco() ? tog('selfplay', 'Incluir partidas simuladas (até 600)') : null, tog('antigas', `Incluir partidas das regras antigas (${q.regrasAntigas})`),
-        h('button', { class: 'btn', disabled: !an.rows.length, onclick: () => download('decisoes.csv', A.toCSV(an.rows), 'text/csv') }, 'Baixar tabela de decisões (.csv)')),
-      storageNote(),
+    root.replaceChildren(pagina(
+      cabecalho('Dados', 'Cada partida gravada é refeita no motor, lance por lance, e vira uma tabela com uma linha por decisão. É dessa tabela que saem os perfis e o treino do modelo.',
+        h('button', { class: 'btn', disabled: !an.rows.length, onclick: () => download('decisoes.csv', A.toCSV(an.rows), 'text/csv') }, 'Baixar decisões (.csv)')),
+      h('div', { class: 'row' }, tog('antigas', `Incluir partidas das regras antigas (${q.regrasAntigas})`)),
       h('div', { class: 'box' }, h('h4', {}, '1 · Limpeza: o que entrou e o que ficou de fora'),
         h('div', { class: 'kpis' }, kpi(q.total, 'partidas lidas'), kpi(q.usadas, 'usadas'), kpi(an.rows.length, 'decisões'), kpi(q.duplicadas, 'repetidas (fora)'), kpi(q.corrompidas, 'corrompidas (fora)'), kpi(q.abandonadas, 'abandonadas'), kpi(dataCfg.antigas ? 0 : q.regrasAntigas, 'regras antigas (fora)')),
         h('p', { class: 'sub tight' }, `Semente conferida em ${d.seedOk} ${plural(d.seedOk, 'partida', 'partidas')}`, d.seedBad ? `, ${d.seedBad} com semente que NÃO confere` : '', d.noSeed ? `, ${d.noSeed} sem semente` : '', '. Partidas abandonadas contam nas decisões, mas não nas vitórias.')),
@@ -668,7 +559,7 @@
         an.profiles.length ? h('div', { class: 'scroll' }, h('table', { class: 't dense' }, th([['Jogador'], ['Partidas'], ['Vitórias (IC 95%)', 'Intervalo em que a taxa real de vitória deve estar'], ['Mãos'],
           ['Pede truco', 'Das vezes em que podia pedir, quantas pediu'], ['Blefe', 'Dos pedidos, quantos com menos de 40% de chance de ganhar a mão'], ['Pede c/ mão forte', 'Com 70% ou mais de chance, quantas vezes pediu'],
           ['Aceita'], ['Corre'], ['Aumenta'], ['Abre com a maior', 'Abrindo a 1ª vaza, jogou a carta mais forte'], ['Armadilha', 'Com mão forte, abriu a 1ª vaza com a mais fraca'], ['Coberta', 'Da 2ª vaza em diante, jogou coberta'], ['Tempo', 'Tempo mediano por decisão']]), h('tbody', {}, profRows)))
-          : h('p', { class: 'sub' }, 'Ainda não há partidas nas regras atuais. Jogue uma ou simule um lote em Bot × Bot.'),
+          : h('p', { class: 'sub' }, 'Ainda não há partidas nas regras atuais. Jogue uma na aba Jogar.'),
         h('p', { class: 'sub tight' }, 'A "chance de ganhar a mão" é estimada pelas suas cartas e pela mesa naquele instante, sem olhar a mão do adversário.')),
       an.matches.length ? h('div', { class: 'box' }, h('h4', {}, '3 · Confrontos'),
         h('div', { class: 'scroll' }, h('table', { class: 't dense' }, th([['A'], ['B'], ['Partidas'], ['Vitórias de A (IC 95%)'], ['Leitura']]), h('tbody', {}, matchRows)))) : null,
@@ -683,8 +574,8 @@
 
   /* ---------- Regras ---------- */
   function renderRules() {
-    views.rules.replaceChildren(h('div', { class: 'rules', html: `
-      <div><h2>Regras desta plataforma</h2><p class="sub">Truco paulista 1x1, versão <code>${E.RULES_VERSION}</code>. Espelho do arquivo <code>REGRAS.md</code>; o motor (<code>engine.js</code>) aplica exatamente isto.</p></div>
+    views.rules.replaceChildren(h('div', { class: 'rules pagina', html: `
+      <header class="pag-topo"><div><h2>Regras</h2><p class="sub">Truco paulista 1x1, versão <code>${E.RULES_VERSION}</code>. Espelho do arquivo <code>REGRAS.md</code>; o motor (<code>engine.js</code>) aplica exatamente isto.</p></div></header>
       <div class="box"><h4>Baralho e cartas</h4><ul>
         <li>40 cartas: sem 8, 9, 10 e coringas. 3 cartas para cada um.</li>
         <li>Ordem normal (fraca → forte): <b>4 5 6 7 Q J K A 2 3</b>. Cartas iguais empatam; o naipe não importa.</li>
@@ -744,8 +635,8 @@
 
   Net.init().then(() => {
     renderConta();
-    renderPlay(); renderBots(); renderRules(); showTab('play');
-    $('#storage').textContent = noBanco() ? '● gravando no banco' : Net.ok ? '● gravando em disco' : '○ só neste navegador';
+    renderPlay(); renderRules(); showTab('play');
+    $('#storage').textContent = noBanco() ? 'gravando no banco' : Net.ok ? 'gravando em disco' : 'só neste navegador';
     $('#storage').className = 'storage ' + (Net.ok ? 'on' : 'off');
   });
   window.TrucoLab = { screens, Net, Data };
