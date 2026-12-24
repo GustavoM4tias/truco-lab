@@ -148,7 +148,19 @@
   }
 
   /* fotografia do jogo: tudo o que a tela (ou quem chama a API) precisa */
+  /* Memória curta das últimas mesas: a resposta depende só do estado, então consulta sem lance novo e a conferência antes de
+   * cada lance reaproveitam a conta já feita. A chave é o estado inteiro (o banco devolve os campos em outra ordem, daí o ordenar). */
+  const GUARDA = 24, prontas = new Map();
+  const ordenar = x => Array.isArray(x) ? x.map(ordenar) : x && typeof x === 'object' ? Object.keys(x).sort().reduce((o, k) => { o[k] = ordenar(x[k]); return o; }, {}) : x;
+  const chaveDe = st => JSON.stringify(ordenar(st));
   function foto(st) {
+    if (!NODE) return fotoNova(st);
+    const ja = prontas.get(chaveDe(st)); if (ja) return JSON.parse(ja);
+    const r = fotoNova(st); // grava os lances do Mestre em st (eu): a chave é a do estado já completo, o que vai para o banco
+    prontas.set(chaveDe(st), JSON.stringify(r)); if (prontas.size > GUARDA) prontas.delete(prontas.keys().next().value);
+    return r;
+  }
+  function fotoNova(st) {
     const r = montar(st), g = r.g, h = g.h;
     const s = {
       id: st.id, apelido: st.apelido || null, placar: { adversario: g.score[0], jogador: g.score[1] },
