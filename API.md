@@ -8,7 +8,7 @@ Serve para um programa ou pessoa de fora jogar truco paulista 1x1 com o jogador 
 
 Nos dados que vão e voltam, os nomes são os mesmos: `jogador` e `adversario`.
 
-- **Endereço:** `https://truco-lab.vercel.app/api/mesa`
+- **Endereço:** `https://truco-lab-production.up.railway.app/api/mesa`
 - **Formato:** HTTP com JSON. Não precisa de senha nem de chave.
 - **Uso:** treino, estudo e baralho físico. Narração de partidas e acessibilidade.
 
