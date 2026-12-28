@@ -5,7 +5,18 @@
   const META = 200, PAG = 50, RAPIDO = 2000, LENTO = 4000, DESCANSO = 20 * 60e3;
   const nv = v => String(v).replace('.', ',');                 // 20.1 -> 20,1
   const ZAP = 102, quem = v => v === ZAP ? 'Zap' : 'Mestre', rot = v => v === ZAP ? 'Zap v2' : `Versão ${nv(v)}`, curto = v => v === ZAP ? 'Zap v2' : 'v' + nv(v); // 102 = o Zap (zap.js) jogando no lugar do Mestre
-  const F = { versoes: null, busca: '', sit: 'fim', testes: false, pag: 1 }; // filtros: ficam ao abrir uma partida e voltar. versoes: lista das escolhidas, somadas; vazia = todas
+  const F = { versoes: null, busca: '', sit: 'fim', testes: false, pag: 1, de: '', ate: '', das: '', as: '' }; // filtros: ficam ao abrir uma partida e voltar. versoes: lista das escolhidas, somadas; vazia = todas
+  /* período: conta a hora em que a partida começou, no relógio de quem está vendo. O horário vale para cada dia do período: "das" entra, "às" não (12:00 às 18:00 e 18:00 às 23:00 não repetem partida).
+   * Se terminar antes de começar (22:00 às 02:00), passa da meia-noite. */
+  const dois = n => String(n).padStart(2, '0'), minutos = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), temPeriodo = () => !!(F.de || F.ate || F.das || F.as);
+  function noPeriodo(ts) {
+    const d = new Date(ts), dia = `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`; if ((F.de && dia < F.de) || (F.ate && dia > F.ate)) return false;
+    const m = d.getHours() * 60 + d.getMinutes(), a = F.das ? minutos(F.das) : 0, b = !F.as || F.as === '23:59' ? 1440 : minutos(F.as) || 1440; return a < b ? m >= a && m < b : m >= a || m < b;
+  }
+  function textoPeriodo() {
+    const dm = x => x.split('-').reverse().slice(0, 2).join('/'), dia = F.de && F.de === F.ate ? `dia ${dm(F.de)}` : F.de && F.ate ? `${dm(F.de)} a ${dm(F.ate)}` : F.de ? `desde ${dm(F.de)}` : F.ate ? `até ${dm(F.ate)}` : '';
+    return [dia, F.das && F.as ? `das ${F.das} às ${F.as}` : F.das ? `a partir das ${F.das}` : F.as ? `até as ${F.as}` : ''].filter(Boolean).join(', ');
+  }
   let vez = 0; // cada abertura da tela tem um número; a anterior para de consultar
   const ehTeste = ap => /^teste/i.test(ap || '');
   function margem(v, n) { // intervalo de 95% (Wilson)
@@ -28,7 +39,10 @@
       h('label', { class: 'f' }, 'Situação', selSit),
       h('label', { class: 'f' }, 'Apelido ou nº da mesa', h('input', { class: 'inp', type: 'search', value: F.busca, oninput: e => mudar({ busca: e.target.value }) })),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: F.testes, onchange: e => mudar({ testes: e.target.checked }) }), 'Incluir testes'));
-    const tela = h('div', { class: 'setup pagina' }, X.cabecalho('Histórico', 'Partidas jogadas pela API: acompanhe as que estão em andamento e reveja as que já terminaram.', X.abas()), filtros, elResumo, elVivo, elLista, elVersoes);
+    const campo = (rotulo, tipo, k) => h('label', { class: 'f' }, rotulo, h('input', { class: 'inp', type: tipo, value: F[k], 'data-p': k, onchange: e => mudar({ [k]: e.target.value }) }));
+    const limpar = h('button', { class: 'btn', onclick: () => { periodo.querySelectorAll('[data-p]').forEach(i => { i.value = ''; }); mudar({ de: '', ate: '', das: '', as: '' }); periodo.querySelector('[data-p]').focus(); } }, 'Limpar período');
+    const periodo = h('div', { class: 'row hist-filtros hist-periodo' }, campo('Do dia', 'date', 'de'), campo('Até o dia', 'date', 'ate'), campo('Das (horário)', 'time', 'das'), campo('Às (horário)', 'time', 'as'), limpar);
+    const tela = h('div', { class: 'setup pagina' }, X.cabecalho('Histórico', 'Partidas jogadas pela API: acompanhe as que estão em andamento e reveja as que já terminaram.', X.abas()), filtros, periodo, elResumo, elVivo, elLista, elVersoes);
     root.replaceChildren(tela);
     elResumo.append(h('p', { class: 'sub' }, 'Lendo as partidas…')); elVersoes.hidden = elLista.hidden = true;
 
@@ -57,28 +71,29 @@
       nomeVersoes.textContent = nome + (uma === atual ? ' (no ar)' : '');
       listaVersoes.replaceChildren(h('label', { class: 'op' }, h('input', { type: 'checkbox', 'data-k': 'm0', checked: !F.versoes.length, onchange: () => mudar({ versoes: F.versoes.length ? [] : [atual] }) }), 'Todas as versões'),
         ...versoes.map(v => h('label', { class: 'op' }, h('input', { type: 'checkbox', 'data-k': 'm' + v, checked: escolhida(v), onchange: () => alternar(v) }), `${rot(v)}${v === atual ? ' (no ar)' : ''}`)));
-      const bus = F.busca.trim().toLowerCase(), daVersao = todas.filter(m => (!F.versoes.length || escolhida(m.mv)) && (!bus || (m.ap || '').toLowerCase().includes(bus) || m.id.includes(bus)));
+      const per = textoPeriodo(), noTempo = temPeriodo() ? todas.filter(m => noPeriodo(m.ts)) : todas; limpar.hidden = !per;
+      const bus = F.busca.trim().toLowerCase(), daVersao = noTempo.filter(m => (!F.versoes.length || escolhida(m.mv)) && (!bus || (m.ap || '').toLowerCase().includes(bus) || m.id.includes(bus)));
       // comparativo
       const c = conta(daVersao), ic = margem(c.v, c.n);
       selSit.replaceChildren(...[['fim', `Terminadas (${c.n})`], ['viva', `Ao vivo (${c.vivas})`], ['parada', `Interrompidas (${c.paradas})`], ['todas', `Todas (${daVersao.length})`]].map(([k, t]) => h('option', { value: k, selected: F.sit === k }, t)));
-      por(elResumo, h('h4', {}, `Vitórias · ${nome}${bus ? ` · busca “${F.busca.trim()}”` : ''}`),
+      por(elResumo, h('h4', {}, `Vitórias · ${nome}${per ? ` · ${per}` : ''}${bus ? ` · busca “${F.busca.trim()}”` : ''}`),
         c.n ? h('div', {}, h('div', { class: 'duelo' },
           h('div', {}, h('span', {}, nosso), h('b', { class: 'win' }, pct(c.v / c.n, 1)), h('small', {}, `${c.v} ${c.v === 1 ? 'vitória' : 'vitórias'}`)),
           h('div', { class: 'dir' }, h('span', {}, 'Adversários'), h('b', { class: 'lose' }, pct(c.d / c.n, 1)), h('small', {}, `${c.d} ${c.d === 1 ? 'vitória' : 'vitórias'}`))),
           h('div', { class: 'bar duelo-barra' }, h('i', { style: `width:${100 * c.v / c.n}%` }), h('i', { style: `width:${100 * c.d / c.n}%` })))
-          : h('p', { class: 'sub' }, 'Nenhuma partida terminada com esse filtro ainda.'),
+          : h('p', { class: 'sub' }, F.de && F.ate && F.de > F.ate ? 'O dia inicial está depois do dia final.' : 'Nenhuma partida terminada com esse filtro ainda.'),
         h('p', { class: 'muted hist-nota' }, c.n ? `${c.n} ${c.n === 1 ? 'partida terminada' : 'partidas terminadas'}. Pela quantidade jogada, a taxa real deve estar entre ${pct(ic[0])} e ${pct(ic[1])}. ` : '',
           c.paradas ? `${c.paradas} ${c.paradas === 1 ? 'interrompida' : 'interrompidas'}, fora da conta.` : ''),
-        uma === atual && !bus ? h('div', { class: 'meta' }, h('span', {}, `Meta de ${META} partidas: ${Math.min(c.n, META)} de ${META}`), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, 100 * c.n / META)}%` }))) : null);
+        uma === atual && !bus && !per ? h('div', { class: 'meta' }, h('span', {}, `Meta de ${META} partidas: ${Math.min(c.n, META)} de ${META}`), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, 100 * c.n / META)}%` }))) : null);
       // versão a versão
       elVersoes.hidden = false;
-      elVersoes.replaceChildren(h('summary', {}, 'Comparar versões'), h('p', { class: 'muted hist-dica' }, 'Marque duas ou mais para somar o resultado delas.'), h('div', { class: 'scroll' }, h('table', { class: 't' },
+      elVersoes.replaceChildren(h('summary', {}, 'Comparar versões' + (per ? ` · ${per}` : '')), h('p', { class: 'muted hist-dica' }, 'Marque duas ou mais para somar o resultado delas.'), h('div', { class: 'scroll' }, h('table', { class: 't' },
         h('thead', {}, h('tr', {}, ['Somar', 'Versão', 'Partidas', 'Vitórias', 'Adversários', 'Faixa provável', 'Interrompidas'].map(x => h('th', {}, x)))),
-        h('tbody', {}, versoes.map(v => { const k = conta(todas.filter(m => m.mv === v)), i = margem(k.v, k.n), ir = () => mudar({ versoes: [v] });
+        h('tbody', {}, versoes.filter(v => !per || escolhida(v) || noTempo.some(m => m.mv === v)).map(v => { const k = conta(noTempo.filter(m => m.mv === v)), i = margem(k.v, k.n), ir = () => mudar({ versoes: [v] });
           return h('tr', { class: 'click' + (escolhida(v) ? ' me' : '') + (k.n && k.n < 30 ? ' pouco' : ''), onclick: ir }, h('td', { class: 'marca', onclick: e => e.stopPropagation() }, h('label', {}, h('input', { type: 'checkbox', 'data-k': 't' + v, 'aria-label': `Somar: ${rot(v)}`, checked: escolhida(v), onchange: () => alternar(v) }))),
             h('td', {}, h('button', { class: 'elo', 'data-k': 'v' + v, onclick: e => { e.stopPropagation(); ir(); } }, rot(v)), v === atual ? h('span', { class: 'pill humano' }, 'no ar') : null),
             h('td', {}, String(k.n)), h('td', { class: 'win' }, k.n ? `${pct(k.v / k.n)} (${k.v})` : '—'), h('td', { class: 'lose' }, k.n ? `${pct(k.d / k.n)} (${k.d})` : '—'), h('td', {}, i ? `${pct(i[0])} a ${pct(i[1])}` : '—'), h('td', {}, String(k.paradas))); })),
-        F.versoes.length > 1 ? (() => { const k = conta(todas.filter(m => escolhida(m.mv))), i = margem(k.v, k.n); return h('tfoot', {}, h('tr', { class: 'juntas' }, h('td', {}, ''), h('td', {}, `Juntas (${F.versoes.length})`), h('td', {}, String(k.n)), h('td', { class: 'win' }, k.n ? `${pct(k.v / k.n)} (${k.v})` : '—'), h('td', { class: 'lose' }, k.n ? `${pct(k.d / k.n)} (${k.d})` : '—'), h('td', {}, i ? `${pct(i[0])} a ${pct(i[1])}` : '—'), h('td', {}, String(k.paradas)))); })() : null)),
+        F.versoes.length > 1 ? (() => { const k = conta(noTempo.filter(m => escolhida(m.mv))), i = margem(k.v, k.n); return h('tfoot', {}, h('tr', { class: 'juntas' }, h('td', {}, ''), h('td', {}, `Juntas (${F.versoes.length})`), h('td', {}, String(k.n)), h('td', { class: 'win' }, k.n ? `${pct(k.v / k.n)} (${k.v})` : '—'), h('td', { class: 'lose' }, k.n ? `${pct(k.d / k.n)} (${k.d})` : '—'), h('td', {}, i ? `${pct(i[0])} a ${pct(i[1])}` : '—'), h('td', {}, String(k.paradas)))); })() : null)),
         h('p', { class: 'muted hist-nota' }, 'Apagadas: menos de 30 partidas, a sorte ainda pesa muito.'));
       // lista
       const l = daVersao.filter(m => F.sit === 'todas' || F.sit === situacao(m)), vis = l.slice(0, F.pag * PAG);
@@ -94,8 +109,8 @@
     async function exportar(e) {
       const b = e.target, t = b.textContent; b.disabled = true; b.textContent = 'Preparando…';
       try {
-        const vs = F.versoes.length ? F.versoes : [...new Set(mesas.map(m => m.mv))], out = []; for (const v of vs) out.push(...await Net.get('/api/mesas?exportar=' + v)); // uma versão por vez: a resposta do site tem limite de tamanho
-        X.download(`truco-lab-api-${F.versoes.length ? 'v' + F.versoes.join('+') : 'todas'}.json`, JSON.stringify(out.filter(r => F.testes || !ehTeste(r.jogador)), null, 1), 'application/json');
+        const ids = temPeriodo() ? new Set(mesas.filter(m => noPeriodo(m.ts)).map(m => 'mesa-' + m.id)) : null, vs = F.versoes.length ? F.versoes : [...new Set(mesas.map(m => m.mv))], out = []; for (const v of vs) out.push(...await Net.get('/api/mesas?exportar=' + v)); // uma versão por vez: a resposta do site tem limite de tamanho
+        X.download(`truco-lab-api-${F.versoes.length ? 'v' + F.versoes.join('+') : 'todas'}${ids ? '-periodo' : ''}.json`, JSON.stringify(out.filter(r => (F.testes || !ehTeste(r.jogador)) && (!ids || ids.has(r.id))), null, 1), 'application/json');
       } catch (err) { alert('Não consegui exportar. Tente de novo.'); }
       b.disabled = false; b.textContent = t;
     }

@@ -382,6 +382,7 @@ dialog.login .inp{max-width:none}
 
 /* ---------- Histórico via API ---------- */
 .hist-filtros .check { padding-bottom: 10px; }
+.hist-periodo .inp { width: 160px; }
 .hist-nota { margin: 10px 0 0; }
 .hist-dica { margin: 0 0 8px; }
 .versoes { position: relative; width: 260px; max-width: 100%; }
@@ -430,6 +431,7 @@ table.t tr.pouco td { opacity: .6; }
   .duelo b { font-size: 30px; }
   .vivas { grid-template-columns: minmax(0, 1fr); }
   .hist-filtros .f, .hist-filtros .inp, .versoes { width: 100%; max-width: none; }
+  .hist-periodo > label.f { flex: 1 1 40%; width: auto; min-width: 0; }
 }
 
 /* ---------- moldura comum das abas ---------- */
