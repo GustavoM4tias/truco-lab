@@ -1,26 +1,26 @@
-// Testes da 21.5 e do sorteio entre ela e a 21.4 nas mesas novas. Rodar: node teste-215.js
+// Testes das versões 21.4, 21.5 e 21.6 na mesma casa e do sorteio das mesas novas. Rodar: node teste-215.js
 const assert = require('assert');
 require('./mestre-tabela.js');
 const E = require('./engine.js'), Mesa = require('./mesa.js'), V3 = require('./mestre3.js');
-const J = JSON.stringify, clone = x => JSON.parse(J(x)), NOVA = V3.VERSAO, VELHA = V3.ANTERIOR;
+const J = JSON.stringify, clone = x => JSON.parse(J(x)), V216 = V3.VERSAO, NOVA = 21.5, VELHA = V3.ANTERIOR;
 
 /* ---------- versões ---------- */
-assert.strictEqual(NOVA, 21.5); assert.strictEqual(VELHA, 21.4);
-assert(Mesa.conhecida(21.4) && Mesa.conhecida(21.5) && Mesa.conhecida(12.1) && !Mesa.conhecida(21.3), 'versões que a mesa aceita');
+assert.strictEqual(V216, 21.6); assert.strictEqual(VELHA, 21.4);
+assert(Mesa.conhecida(21.6) && Mesa.conhecida(21.4) && Mesa.conhecida(21.5) && Mesa.conhecida(12.1) && !Mesa.conhecida(21.3), 'versões que a mesa aceita');
 assert.deepStrictEqual(V3.modo(VELHA), {}, 'a 21.4 não pode ter nenhuma peça nova ligada');
 assert.deepStrictEqual(V3.modo(NOVA), { fim: 1, mg3: 0.01, mg6: 0.1 });
-assert.deepStrictEqual(V3.modo(12.1), {});
+assert.deepStrictEqual(V3.modo(12.1), {}); assert.deepStrictEqual(V3.modo(V216), { emp: 1, meu: 1, cob: 1, mg3: 0.01, alta: 0.25, f11: 0.9, menor: 1, certa: 1, mata: 1 }, 'a 21.6 é a 21.4 mais os nove ajustes, e só');
 
 /* ---------- sorteio das mesas novas ---------- */
 {
-  let n = 0; for (let i = 0; i < 4000; i++) n += Mesa.sortear('m' + i, 0.5) === NOVA;
+  let n = 0; for (let i = 0; i < 4000; i++) n += Mesa.sortear('m' + i, 0.5) === V216;
   assert(n > 1850 && n < 2150, 'sorteio fora de meio a meio: ' + n + ' de 4000');
-  for (const id of ['a', 'b', '0123456789']) { assert.strictEqual(Mesa.sortear(id, 0.5), Mesa.sortear(id, 0.5), 'o sorteio de uma mesa não pode mudar'); assert.strictEqual(Mesa.sortear(id, 0), VELHA); assert.strictEqual(Mesa.sortear(id, 1), NOVA); }
+  for (const id of ['a', 'b', '0123456789']) { assert.strictEqual(Mesa.sortear(id, 0.5), Mesa.sortear(id, 0.5), 'o sorteio de uma mesa não pode mudar'); assert.strictEqual(Mesa.sortear(id, 0), VELHA); assert.strictEqual(Mesa.sortear(id, 1), V216); }
   const nova = Mesa.aplicar(null, { acao: 'nova', apelido: 'teste' }).estado;
   assert.strictEqual(nova.mv, Mesa.sortear(nova.id), 'a mesa nova guarda a versão sorteada pelo código dela');
   assert(Mesa.PARTE >= 0 && Mesa.PARTE <= 1);
-  for (const [x, n] of [[undefined, 0], ['', 0], [' ', 0], ['0', 0], ['1', 1], ['0.25', 0.25], ['0,3', 0.3], ['30', 0], ['off', 0], ['-1', 0], ['0%', 0]]) assert.strictEqual(Mesa.lerParte(x), n, 'proporção do sorteio lida errado: ' + JSON.stringify(x));
-  assert.deepStrictEqual(Mesa.NO_AR, Mesa.PARTE <= 0 ? [VELHA] : Mesa.PARTE >= 1 ? [NOVA] : [VELHA, NOVA]);
+  for (const [x, n] of [[undefined, 1], ['', 1], [' ', 1], ['0', 0], ['1', 1], ['0.25', 0.25], ['0,3', 0.3], ['30', 0], ['off', 0], ['-1', 0], ['0%', 0]]) assert.strictEqual(Mesa.lerParte(x), n, 'proporção do sorteio lida errado: ' + JSON.stringify(x));
+  assert.deepStrictEqual(Mesa.NO_AR, Mesa.PARTE <= 0 ? [VELHA] : Mesa.PARTE >= 1 ? [V216] : [VELHA, V216]);
 }
 
 /* ---------- partidas inteiras pela mesa, nas duas versões ---------- */
@@ -50,14 +50,14 @@ function refazer(st) { // decide de novo cada lance gravado do Mestre e anota o 
 /* corridas do truco do Mestre que a memória alcança: a mão seguinte precisa ter pelo menos um lance dele (se o adversário desiste antes, aquela corrida se perde; limite conhecido, igual no motor do estudo) */
 const corridasDoTruco = reg => reg.hands.slice(0, -1).filter((h, i) => reg.hands[i + 1].events.some(e => e.p === 1 && e.t !== 'deal') && h.events.some((e, i) => e.t === 'raise' && e.p === 1 && e.level === 3 && h.events[i + 1] && h.events[i + 1].t === 'run')).length;
 let viu = 0;
-for (const [mv, id] of [[VELHA, 'teste214a'], [NOVA, 'teste215a'], [NOVA, 'teste215b'], [VELHA, 'teste214b']]) {
+for (const [mv, id] of [[VELHA, 'teste214a'], [NOVA, 'teste215a'], [NOVA, 'teste215b'], [VELHA, 'teste214b'], [V216, 'teste216a'], [V216, 'teste216b']]) {
   const r = jogar(mv, id), st = r.estado;
   assert(r.foto.fim && r.registro && (r.foto.placar.jogador >= 12 || r.foto.placar.adversario >= 12), 'partida da ' + mv + ' sem fim');
   assert.strictEqual(st.mv, mv, 'a mesa não pode trocar de versão no meio');
   assert.strictEqual(J(Mesa.montar(clone(st)).g.record), J(Mesa.montar(clone(st)).g.record), 'a mesa refeita tem de dar o mesmo jogo');
   const x = refazer(st);
   assert(x.lances > 10 && x.diferentes === 0, 'lance do Mestre mudou ao refazer a mesa da ' + mv + ': ' + x.diferentes + ' de ' + x.lances);
-  if (mv === VELHA) assert(x.comAntes === 0 && x.corridasVistas === 0, 'a 21.4 não pode receber as peças da 21.5');
+  if (mv !== NOVA) assert(x.comAntes === 0 && x.corridasVistas === 0, 'a 21.4 e a 21.6 não podem receber as peças da 21.5');
   else { assert(x.comAntes > 0, 'a 21.5 tem de receber a mão anterior inteira'); const c = corridasDoTruco(r.registro); assert.strictEqual(x.corridasVistas, c, 'a 21.5 tem de ver cada vez que correram do truco dela'); viu += c; }
 }
 assert(viu > 0, 'o teste precisa de pelo menos uma corrida do truco do Mestre');
@@ -71,4 +71,51 @@ assert(viu > 0, 'o teste precisa de pelo menos uma corrida do truco do Mestre');
   try { Mesa.montar(clone(st)); } finally { V3.observar = obs; }
   assert(n > 0 && mud > 0, 'a folga para pagar não está ligada (' + mud + ' de ' + n + ')');
 }
-console.log('21.5 e sorteio: ok');
+/* ---------- 21.6: depois de empate na 1ª vaza ---------- */
+{ // mão real de 29/12/2026: vira 6♦, 7♦ 5♥ J♣ na mão, ele abre 5♦, o Mestre amarra com 5♥, ele pede truco, o Mestre pede seis e ele pede nove
+  const faz = (mv, nove) => { const g = new E.Game({ names: ['a', 'm'], seed: 'x', firstMao: 0, dealFn: () => ({ hands: [['5♦', '7♣', '4♠'], ['7♦', '5♥', 'J♣']], vira: '6♦' }) }); g.start(); g.score[0] = 2; g.score[1] = 1; const act = (p, a) => { assert(g.isLegal(p, a), 'lance do teste'); g.act(p, a); };
+    const joga = (p, id) => act(p, { type: 'play', index: g.viewFor(p).hand.findIndex(c => c.id === id) }); joga(0, '5♦'); joga(1, '5♥'); act(0, { type: 'raise' }); if (nove) { act(1, { type: 'raise' }); act(0, { type: 'raise' }); }
+    return ['a', 'b', 'c', 'd', 'e'].map(x => V3.decide(g.viewFor(1), E.rngFrom(E.sha256('empate' + x)), {}, V3.modo(mv)).type); };
+  assert(faz(V216).every(x => x !== 'raise'), '21.6: só com ouros, depois de amarrar e ouvir truco, não pede seis: ' + faz(V216));
+  assert(faz(V216, 1).every(x => x === 'run'), '21.6: corre do nove com ouros: ' + faz(V216, 1));
+  const a = J([faz(VELHA), faz(VELHA, 1)]); assert(faz(VELHA).includes('raise') && faz(VELHA, 1).every(x => x === 'accept'), 'a 21.4 segue como era: ' + a);
+  faz(V216); assert.strictEqual(J([faz(VELHA), faz(VELHA, 1)]), a, 'a correção não pode vazar de uma chamada para outra');
+}
+{ // o Mestre abre a 2ª depois do empate: a maior, nunca a menor (nem coberta), em mãos sorteadas
+  const rng = E.rngFrom(E.sha256('abre2')), baralho = E.makeDeck().map(c => c.id); let n = 0, velhaMenor = 0;
+  for (let k = 0; k < 4000 && n < 60; k++) { const b = baralho.slice(); for (let i = 0; i < 7; i++) { const j = i + Math.floor(rng() * (40 - i)); [b[i], b[j]] = [b[j], b[i]]; }
+    const g = new E.Game({ names: ['a', 'm'], seed: 'y' + k, firstMao: 1, dealFn: () => ({ hands: [b.slice(1, 4), b.slice(4, 7)], vira: b[0] }) }); g.start(); g.score[0] = k % 9; g.score[1] = (k >> 2) % 9;
+    const H = require('./gente.js'), f = c => H.s14(c, g.viewFor(1).manilha), m = g.viewFor(1).hand, a = g.viewFor(0).hand; let x = -1, y = -1; m.forEach((c, i) => a.forEach((d, j) => { if (f(c) === f(d)) { x = i; y = j; } })); if (x < 0) continue;
+    g.act(1, { type: 'play', index: x }); g.act(0, { type: 'play', index: y }); const v = g.viewFor(1), mx = Math.max(...v.hand.map(f)); if (f(v.hand[0]) === f(v.hand[1])) continue; n++;
+    for (const mv of [V216, VELHA]) { const d = V3.decide(v, E.rngFrom(E.sha256('z' + k)), {}, V3.modo(mv)), menor = d.type === 'play' && (d.cov || f(v.hand[d.index]) < mx); if (mv === V216) assert(!menor, 'abriu com a menor depois do empate'); else velhaMenor += menor ? 1 : 0; } }
+  assert(n === 60 && velhaMenor > 0, 'casos de empate no teste: ' + n + ', 21.4 com a menor: ' + velhaMenor);
+}
+{ // mão real de 29/12/2026: vira 3♦, 7♦ Q♠ 3♣; perde a 1ª para o rei, ele cobre a 2ª: gasta a dama, não o 3
+  const faz = mv => ['a', 'b', 'c', 'd', 'e'].map(x => { const g = new E.Game({ names: ['a', 'm'], seed: 'c', firstMao: 1, dealFn: () => ({ hands: [['K♠', '5♣', '2♠'], ['Q♠', '7♦', '3♣']], vira: '3♦' }) }); g.start(); g.score[0] = 6; g.score[1] = 5;
+    const joga = (p, id, cov) => { const a = { type: 'play', index: g.viewFor(p).hand.findIndex(c => c.id === id) }; if (cov) a.cov = true; assert(g.isLegal(p, a), 'lance do teste'); g.act(p, a); }; joga(1, '7♦'); joga(0, 'K♠'); joga(0, '5♣', 1);
+    const v = g.viewFor(1), d = V3.decide(v, E.rngFrom(E.sha256('coberta' + x)), {}, V3.modo(mv)); return d.type === 'play' ? v.hand[d.index].id + (d.cov ? 'c' : '') : d.type; });
+  assert(faz(V216).every(x => x === 'Q♠' || x === 'raise'), '21.6: contra carta coberta gasta a menor: ' + faz(V216)); assert(faz(VELHA).includes('3♣'), 'a 21.4 segue como era: ' + faz(VELHA));
+}
+{ // última carta à vista: perde a 1ª, ganha a 2ª, abre a última e ouve truco. Com Ás a 21.6 corre onde a folga é menor que um quarto do que está em jogo; a exigência não pode valer com valete nem em outra vaza
+  const faz = (mv, ult, sc) => ['a', 'b', 'c', 'd'].map(x => { const g = new E.Game({ names: ['a', 'm'], seed: 'u', firstMao: 0, dealFn: () => ({ hands: [['3♠', '6♣', '2♠'], ['4♦', 'K♦', ult]], vira: '4♥' }) }); g.start(); g.score[0] = sc[0]; g.score[1] = sc[1];
+    const act = (p, a) => { assert(g.isLegal(p, a), 'lance do teste'); g.act(p, a); }, joga = (p, id) => act(p, { type: 'play', index: g.viewFor(p).hand.findIndex(c => c.id === id) }); joga(0, '3♠'); joga(1, '4♦'); joga(0, '6♣'); joga(1, 'K♦'); joga(1, ult); act(0, { type: 'raise' });
+    const v = g.viewFor(1), s = E.sha256('ultima' + x), r = V3.avaliar(v, E.rngFrom(s), {}, V3.modo(mv)), f = r.val[r.L.indexOf(0)] - r.val[r.L.indexOf(1)]; return { f, d: V3.decide(v, E.rngFrom(s), {}, V3.modo(mv)).type }; });
+  for (const sc of [[0, 0], [4, 7], [8, 3], [6, 6]]) { for (const c of ['A♦', '2♦', '3♦']) for (const z of faz(V216, c, sc)) assert(z.f >= 0.25 * (V3.W(sc[1] + 3, sc[0]) - V3.W(sc[1], sc[0] + 3)) - 1e-9 || z.d === 'run', '21.6: última carta alta à vista só paga com folga: ' + c + ' ' + J(z));
+    for (const z of faz(V216, 'J♦', sc)) assert(z.d !== 'run' || z.f < 0.01, '21.6: com valete vale só o resguardo de 1 ponto: ' + J(z)); }
+}
+{ // mata com a menor que mata (mão real: copas, dama e rei contra um 6) e o peso do 11 não vaza de uma versão para outra
+  const v = i => { const g = new E.Game({ names: ['a', 'm'], seed: 'k' + i, firstMao: 0, dealFn: () => ({ hands: [['6♦', 'K♥', '7♠'], ['K♣', 'Q♠', '2♥']], vira: 'A♠' }) }); g.start(); g.score[0] = 3; g.score[1] = 4; g.act(0, { type: 'play', index: g.viewFor(0).hand.findIndex(c => c.id === '6♦') }); return g.viewFor(1); };
+  let reis = 0; for (let i = 0; i < 8; i++) { const x = v(i), d = mv => V3.decide(x, E.rngFrom('k' + i), {}, V3.modo(mv)), id = d => d.type === 'play' ? x.hand[d.index].id : d.type; const n = id(d(V216)); assert(n === 'Q♠' || n === 'raise', '21.6 mata o 6 com a dama: ' + n); if (id(d(VELHA)) === 'K♣') reis++; }
+  assert(reis > 0, 'a 21.4 segue como era: gasta o rei em parte das vezes');
+  V3.avaliar(v(0), E.rngFrom('w'), {}, V3.modo(VELHA)); const a = V3.W(8, 11), b = V3.W(8, 10); V3.avaliar(v(0), E.rngFrom('w'), {}, V3.modo(V216)); assert(Math.abs(V3.W(8, 11) - a * 0.9) < 1e-12 && V3.W(8, 10) === b && V3.W(12, 11) === 1, '21.6: só o 11 dele vale menos');
+  V3.avaliar(v(0), E.rngFrom('w'), {}, V3.modo(VELHA)); assert(V3.W(8, 11) === a, 'a 21.4 volta à tabela dela');
+}
+{ // mão já ganha com a carta dele na mesa: pede truco (mão real: empatou de dama, ele joga 4, Mestre com 7 e copas). Se o valor já fecha a partida, não precisa
+  const v = (sc, carta) => { const g = new E.Game({ names: ['a', 'm'], seed: 'c', firstMao: 0, dealFn: () => ({ hands: [['Q♣', carta, '5♣'], ['Q♠', '7♠', '2♥']], vira: 'A♠' }) }); g.start(); g.score[0] = sc[0]; g.score[1] = sc[1]; const j = (p, id) => g.act(p, { type: 'play', index: g.viewFor(p).hand.findIndex(c => c.id === id) }); j(0, 'Q♣'); j(1, 'Q♠'); j(g.viewFor(0).phase === 'turn' ? 0 : 1, carta); return g.viewFor(1); };
+  for (const sc of [[0, 0], [8, 2], [10, 10], [3, 7]]) for (const x of ['a', 'b', 'c']) assert.equal(V3.decide(v(sc, '4♦'), E.rngFrom(x), {}, V3.modo(V216)).type, 'raise', 'mão ganha: a 21.6 pede truco');
+}
+{ // amarrar a 1ª: com sobra fraca (2 ou menos) e carta que mata, a 21.6 não amarra; com 3 ou manilha de sobra a decisão continua com a conta
+  const v = (abre, mao) => { const g = new E.Game({ names: ['a', 'm'], seed: 'm', firstMao: 0, dealFn: () => ({ hands: [[abre, '5♣', '6♣'], mao], vira: '7♦' }) }); g.start(); g.act(0, { type: 'play', index: g.viewFor(0).hand.findIndex(c => c.id === abre) }); return g.viewFor(1); };
+  for (const [ab, mao] of [['K♠', ['K♥', 'A♣', '4♣']], ['J♠', ['J♥', '2♣', '5♥']], ['K♠', ['K♥', '2♣', 'A♣']]]) for (const x of ['a', 'b', 'c', 'd']) { const w = v(ab, mao), d = V3.decide(w, E.rngFrom(x), {}, V3.modo(V216)); assert(d.type !== 'play' || w.hand[d.index].id !== mao[0], '21.6: não amarra com sobra fraca: ' + ab + ' ' + mao); }
+}
+console.log('21.4, 21.5, 21.6 e sorteio: ok');

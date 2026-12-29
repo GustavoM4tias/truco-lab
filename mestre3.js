@@ -16,7 +16,8 @@
   const VAR = [[0.7, 0, 0], [0.15, 1.6, -0.6], [0.15, -0.7, -0.9]];
   function usar(gente, w, vari) { if (gente) { const X = vari || VAR; G = Object.assign({}, gente, { n0: gente.pi.length, X, pi: X.flatMap(x => gente.pi.map(p => p * x[0])) }); PR = null; } if (w) WT = w; }
   function garantir() { if (G) return true; try { const d = NODE ? require('./mestre3-dados.js') : root.TrucoMestre3Dados; usar(d.gente, d.chance, d.vari); if (d.eu) usarEu(d.eu); return true; } catch (e) { return false; } }
-  const W = (a, b) => a >= 12 ? 1 : b >= 12 ? 0 : WT ? WT[a][b] : M.wq(a, b);
+  let F11 = 1; /* 21.6: com ele em 11 a tabela era otimista (449 partidas reais: 31% contra 36% previstos), e perder 3 com ele em 8 parecia mais barato do que é. Ligado e desligado a cada conta, como o EMPATE */
+  const W = (a, b) => a >= 12 ? 1 : b >= 12 ? 0 : (WT ? WT[a][b] : M.wq(a, b)) * (b === 11 ? F11 : 1);
 
   /* rede de pessoas, todos os estilos de uma vez */
   let PR = null; const IDX = new Int32Array(80), B0 = new Float64Array(64), HD = new Float64Array(64);
@@ -83,7 +84,9 @@
     if (s.pend >= 0) { const h = s.h[p]; return h.length && h[h.length - 1] >= 10 ? 0 : 1; }
     const tb = s.t[1 - p], h = s.h[p]; if (tb === null) return l.filter(a => a < 3).pop(); for (const a of l) if (a < 3 && h[a] > tb) return a; return 0;
   }
-  function pessoa(s, p, k, rng) { const hs = s.h[p], v = visao(s, p); HV = hs.length; const q = chances(base(v, hs), k, P9); let u = rng(), a = 0; for (let i = 0; i < 9; i++) if (q[i]) { a = i; u -= q[i]; if (u < 0) break; } return a === 6 ? 0 : a === 7 ? 1 : a; }
+  const abre2 = s => s.pend < 0 && s.res.length === 1 && s.res[0] === 2 && s.t[0] === null && s.t[1] === null, maiorDe = h => h[h.length - 1] === h[0] ? 0 : h.length - 1; /* vou abrir a 2ª vaza depois de empate na 1ª: ela decide a mão, então é a maior carta. Guardar a maior perdia: 69 vezes nas partidas reais, 2 mãos ganhas */
+  let EMPATE = false; /* 21.6: depois de empate na 1ª vaza, quem abre a 2ª joga a carta maior (a 2ª decide a mão). Sem isto a simulação supunha que às vezes ele guardava a manilha, e o Mestre pagava e pedia demais nesse caso. Ligado e desligado a cada chamada de avaliar */
+  function pessoa(s, p, k, rng) { const hs = s.h[p], v = visao(s, p); HV = hs.length; const q = chances(base(v, hs), k, P9); let u = rng(), a = 0; for (let i = 0; i < 9; i++) if (q[i]) { a = i; u -= q[i]; if (u < 0) break; } if (EMPATE && a < 4 && abre2(s)) return hs.length - 1; return a === 6 ? 0 : a === 7 ? 1 : a; }
   function joga(s, me, k, rng) { for (let n = 0; s.fim < 0 && n < 40; n++) { const p = s.pend >= 0 ? 1 - s.pend : s.vez; passo(s, p, p === me ? euSigo(s, p, rng) : pessoa(s, p, k, rng)); } const a = s.sc[me], b = s.sc[1 - me]; return s.fim === me ? W(a + s.pts, b) : s.fim === 1 - me ? W(a, b + s.pts) : W(a, b); }
 
   /* Plano da mão: em vez de supor como eu seguiria, cada ponto futuro em que eu volto a decidir (identificado só pelo que se vê na mesa) guarda o que cada lance rendeu.
@@ -150,7 +153,7 @@
     const sorteia = u => { u *= t; let lo = 0, hi = ac.length - 1; while (lo < hi) { const q = (lo + hi) >> 1; if (ac[q] > u) hi = q; else lo = q + 1; } return lo; };
     const onze = view.phase === 'onze', L = onze ? [8] : legais(c.s, me), soma = L.map(() => 0), q2 = L.map(() => 0), vivos = L.map(() => true); let n = 0;
     if (L.length === 1 && !onze) return { L, val: [0], s: c.s, n: 0 };
-    if (o.soLer) return null; CORTE = o.corte === undefined ? 1 : o.corte;
+    if (o.soLer) return null; CORTE = o.corte === undefined ? 1 : o.corte; EMPATE = !!o.emp; F11 = view.phase !== 'onze' && o.f11 || 1; /* na minha mão de onze a conta fica a da 21.4: nas partidas reais, as que passaria a recusar em 11x8 ganharam 10 de 15 */
     let nCor = 0, sCor = 0, nPag = 0, sPag = 0; // pedido meu: quanto vale se ele corre e se ele não corre
     const cx = L.map(() => 0), RODADA = 60, arv = EU && o.plano ? new Map() : null;
     if (arv) { const NP = o.np || N; for (let r = 0; r < NP; r++) { const j = sorteia((r % RODADA + rng()) / RODADA), i = Math.floor(j / c.K), k = j % c.K; for (let a = 0; a < L.length; a++) { const s = copia(c.s); s.h[op] = c.hop[i]; if (!onze) passo(s, me, L[a]); jogaPlano(s, me, k, rng, arv, '' + a, true); } } }
@@ -161,6 +164,8 @@
   /* cautela para pedir sem ter lido o adversário. 21.5: quem já correu do meu truco 2 vezes ou mais sem pagar nenhuma corre de novo em 77% (contra 66% no primeiro pedido, 909 partidas reais): aí a cautela sai.
    * Quem correu mais que o dobro do que pagou: metade. O resto segue como na 21.4. */
   const cautela = (o, m) => { if (o.cego !== undefined) return o.cego; if (!o.solta) return 0.6; const c = m.cor || 0, p = m.pag || 0; return p === 0 ? (c >= 2 ? 0 : 0.6) : c >= 2 * p + 1 ? 0.3 : 0.6; };
+  /* 21.6: perdi a 1ª, ganhei a 2ª e abri a última carta, Ás, 2 ou 3, à vista: quem pede truco aí costuma ter carta para matar. Nas partidas reais paguei 100 e ganhei 21 (com Q ou J à vista, 53%), e a conta esperava ganhar 48. Então só pago se a chance de ganhar a mão passar do necessário com 25% de sobra. Só com ele até 8: não há caso real com 9 ou 10 */
+  const ultimaAlta = (s, me) => s.res.length === 2 && s.res[0] === 1 - me && s.res[1] === me && s.t[me] >= 7 && s.t[me] <= 9 && s.t[1 - me] === null;
   function decide(view, rng, mem, o) {
     o = o || {}; if (view.phase === 'reveal') return { type: 'hide' }; if (!garantir()) return null;
     const me = view.me, op = 1 - me, cert = M.certainty(view), r = avaliar(view, rng, mem, o), tem = t => view.legal.some(x => x.type === t);
@@ -173,9 +178,14 @@
     if (view.phase === 'turn') { const d = H.tolos(view, view.hand.map(c => s14(c, view.manilha)).sort(asc)); if (d) r.val = r.val.map((x, i) => r.L[i] < 4 && d[r.L[i]] ? -1 : x); }
     /* leitura: cada lance dele nesta mão conta. Sem leitura, a previsão de quantas vezes ele corre vale menos; se ser pago é ruim para mim, o pedido precisa compensar esse risco */
     const lidos = view.ev.filter(e => e.p === op && (e.t === 'play' || e.t === 'raise' || e.t === 'accept')).length, risco = cautela(o, mem.m3) / (1 + lidos) * (r.cego || 0);
-    let b = 0; const pen = risco + (o.pen === undefined ? 0.01 : o.pen), /* pedir ou aumentar só com vantagem clara na conta */ /* 21.5, resguardo: em cima de um pedido dele, pagar ou aumentar só com folga sobre correr. Nas partidas reais a conta de pagar saiu otimista: os trucos pagos por menos de 1 ponto renderam menos que correr */ folga = view.phase === 'response' ? (view.pending.level > 3 ? o.mg6 || 0 : o.mg3 || 0) : 0,
+    let b = 0; const pen = risco + (o.pen === undefined ? 0.01 : o.pen), /* pedir ou aumentar só com vantagem clara na conta */ /* 21.5, resguardo: em cima de um pedido dele, pagar ou aumentar só com folga sobre correr. Nas partidas reais a conta de pagar saiu otimista: os trucos pagos por menos de 1 ponto renderam menos que correr */ folga = view.phase === 'response' ? (view.pending.level > 3 ? o.mg6 || 0 : Math.max(o.mg3 || 0, o.alta && view.score[op] <= 8 && ultimaAlta(r.s, me) ? o.alta * (W(view.score[me] + 3, view.score[op]) - W(view.score[me], view.score[op] + 3)) : 0)) : 0,
       vv = r.val.map((x, i) => (o.velho && r.vivos && !r.vivos[i] ? -2 : x < 0 ? x : x - (r.L[i] === 4 ? pen : 0) - (folga && r.L[i] !== 1 ? folga : 0))); /* lance descartado cedo também conta: senão o pedido escapa da vantagem mínima */ for (let i = 1; i < vv.length; i++) if (vv[i] > vv[b]) b = i;
-    const a = r.L[b]; if (view.phase === 'response') return { type: a === 0 ? 'accept' : a === 1 ? 'run' : 'raise' };
+    let a = r.L[b]; if (o.meu && view.phase === 'turn' && a < 4 && abre2(r.s)) a = maiorDe(r.s.h[me]); /* 21.6: se for abrir a 2ª com carta depois do empate, é com a maior; pedir ou não pedir não muda */
+    if (o.cob && view.phase === 'turn' && a < 4 && r.s.t[op] === -1) a = 0; /* 21.6: carta coberta perde para qualquer uma, então gasta a menor e guarda a maior (nas partidas reais: gastou a maior 23 vezes, 0 ganhas) */
+    if (o.menor && view.phase === 'turn' && a < 3 && r.s.t[op] !== null && r.s.t[op] >= 0) { const h = r.s.h[me], t = r.s.t[op]; if (h[a] > t) for (let i = 0; i < a; i++) if (h[i] > t && h[i] < h[a]) { a = i; break; } } /* 21.6: se a carta mais fraca já mata a dele, guarda a melhor. Gastar a maior de isca não rendeu nada nas partidas reais */
+    if (o.mata && view.phase === 'turn' && a < 3 && r.s.res.length === 0 && r.s.t[op] !== null && r.s.t[op] >= 0 && r.s.t[op] <= 6) { const h = r.s.h[me], t = r.s.t[op]; if (h[a] === t && h[h.length - 1] <= 8) { const i = h.findIndex(x => x > t); if (i >= 0) a = i; } } /* 21.6: amarrar a 1ª deixa a mão para uma carta só, contra a melhor dele. Se o que sobra é 2 ou menos e dá para matar, mata: nas partidas reais amarrar assim ganhou 15 de 45, matar ganhou de 49% a 69% */
+    if (o.certa && view.phase === 'turn' && a !== 4 && cert.win && r.s.t[op] !== null && view.score[me] + view.value < 12 && tem('raise')) a = 4; /* 21.6: a carta dele está na mesa e a minha já fecha a mão: pedir não custa nada (se corre, ganho o mesmo; se paga, ganho mais). Nas partidas reais deixei de pedir em 185 de 1.648 */
+    if (view.phase === 'response') return { type: a === 0 ? 'accept' : a === 1 ? 'run' : 'raise' };
     if (a === 4 && tem('raise')) return { type: 'raise' };
     const ord = view.hand.map((c, i) => ({ i, s: s14(c, view.manilha) })).sort((x, y) => x.s - y.s); return a === 3 ? { type: 'play', index: ord[0].i, cov: true } : { type: 'play', index: ord[Math.min(a, ord.length - 1)].i };
   }
@@ -185,8 +195,8 @@
   /* campo mv das mesas jogadas por este motor. A 21.4 continua aqui inteira: mesa criada com ela segue com ela até o fim, e as mesas novas são sorteadas entre as duas (mesa.js).
    * A 21.5 é a 21.4 com duas peças ligadas, passadas em cada chamada (nada fica guardado entre uma mesa e outra): fim = memória com o fim de cada mão (e a contagem de quantas vezes ele correu e pagou o meu truco);
    * mg3 e mg6 = folga para pagar truco e para pagar seis ou mais. Estudo e medições: ml/21.5/CRITERIOS.md */
-  const VERSAO = 21.5, ANTERIOR = 21.4, VERSOES = [ANTERIOR, VERSAO], NOVA = Object.freeze({ fim: 1, mg3: 0.01, mg6: 0.1 }), IGUAL = Object.freeze({});
-  const modo = mv => mv === VERSAO ? NOVA : IGUAL;
+  const VERSAO = 21.6, ANTERIOR = 21.4, VERSOES = [ANTERIOR, 21.5, VERSAO], NOVA = Object.freeze({ emp: 1, meu: 1, cob: 1, mg3: 0.01, alta: 0.25, f11: 0.9, menor: 1, certa: 1, mata: 1 }), V215 = Object.freeze({ fim: 1, mg3: 0.01, mg6: 0.1 }), IGUAL = Object.freeze({});
+  const modo = mv => mv === VERSAO ? NOVA : mv === 21.5 ? V215 : IGUAL; /* 21.6 = 21.4 + três correções (emp: depois de empate ele abre a 2ª com a maior; meu: eu também; cob: contra carta coberta gasto a menor) + o resguardo da 21.5 para pagar truco (mg3: só com 1 ponto de folga sobre correr; alta: 25% a mais de chance de ganhar a mão quando a minha última carta, Ás, 2 ou 3, já está à vista) + o peso certo de ele chegar a 11 (f11) + matar com a menor que mata (menor) + pedir com a mão já ganha (certa) + não amarrar a 1ª com sobra fraca se dá para matar (mata). Sem a memória nem a folga de seis da 21.5. Estudo: ml/21.6/CRITERIOS.md */
   const api = { VERSAO, ANTERIOR, VERSOES, modo, decide, observar, avaliar, criar, usar, usarEu, crenca, st, W };
   if (NODE) module.exports = api; else root.TrucoMestre3 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
