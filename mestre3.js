@@ -141,7 +141,7 @@
     const m = mem.m3; if (m.no !== view.handNo) { // terminou uma mão: o que ela mostrou do estilo dele
       if (m.ev) {
         if (o.fim && view.antes && view.antes.no === m.no) m.ev = view.antes.ev; // 21.5: a mão anterior inteira. Antes ficava só o que havia até o meu último lance, e o fim da mão (ele correr do meu truco, as cartas jogadas depois) nunca entrava na leitura
-        if (o.solta) m.ev.forEach((x, i) => { const z = m.ev[i + 1]; if (x.t === 'raise' && x.p === me && z && z.p === op && x.level === 3) z.t === 'run' ? m.cor = (m.cor || 0) + 1 : m.pag = (m.pag || 0) + 1; }); // quantas vezes ele correu e quantas pagou o meu truco nesta partida
+        if (o.fim || o.solta) m.ev.forEach((x, i) => { const z = m.ev[i + 1]; if (x.t === 'raise' && x.p === me && z && z.p === op && x.level === 3) z.t === 'run' ? m.cor = (m.cor || 0) + 1 : m.pag = (m.pag || 0) + 1; }); // quantas vezes ele correu e quantas pagou o meu truco nesta partida
         const e = estilos(crenca(m.ev, m.info, m.pi)); if (e) { const r = o.lem === undefined ? 0.9 : o.lem; let t = 0; m.pi = e.map((x, k) => Math.pow(Math.max(x, 1e-6), r) * Math.pow(G.pi[k], 1 - r)); for (const x of m.pi) t += x; m.pi = m.pi.map(x => x / t); } }
       m.no = view.handNo;
     }
@@ -183,9 +183,9 @@
   const observar = (view, mem, o) => { if (garantir() && view.phase !== 'reveal') avaliar(view, null, mem, Object.assign({ soLer: true }, o)); };
   const criar = (rng, o) => { const mem = {}; return { decide: v => decide(v, rng, mem, o) }; };
   /* campo mv das mesas jogadas por este motor. A 21.4 continua aqui inteira: mesa criada com ela segue com ela até o fim, e as mesas novas são sorteadas entre as duas (mesa.js).
-   * A 21.5 é a 21.4 com três peças ligadas, passadas em cada chamada (nada fica guardado entre uma mesa e outra): fim = memória com o fim de cada mão; solta = menos cautela para pedir contra quem só corre;
+   * A 21.5 é a 21.4 com duas peças ligadas, passadas em cada chamada (nada fica guardado entre uma mesa e outra): fim = memória com o fim de cada mão (e a contagem de quantas vezes ele correu e pagou o meu truco);
    * mg3 e mg6 = folga para pagar truco e para pagar seis ou mais. Estudo e medições: ml/21.5/CRITERIOS.md */
-  const VERSAO = 21.5, ANTERIOR = 21.4, VERSOES = [ANTERIOR, VERSAO], NOVA = Object.freeze({ fim: 1, solta: 1, mg3: 0.01, mg6: 0.1 }), IGUAL = Object.freeze({});
+  const VERSAO = 21.5, ANTERIOR = 21.4, VERSOES = [ANTERIOR, VERSAO], NOVA = Object.freeze({ fim: 1, mg3: 0.01, mg6: 0.1 }), IGUAL = Object.freeze({});
   const modo = mv => mv === VERSAO ? NOVA : IGUAL;
   const api = { VERSAO, ANTERIOR, VERSOES, modo, decide, observar, avaliar, criar, usar, usarEu, crenca, st, W };
   if (NODE) module.exports = api; else root.TrucoMestre3 = api;

@@ -8,7 +8,7 @@ const J = JSON.stringify, clone = x => JSON.parse(J(x)), NOVA = V3.VERSAO, VELHA
 assert.strictEqual(NOVA, 21.5); assert.strictEqual(VELHA, 21.4);
 assert(Mesa.conhecida(21.4) && Mesa.conhecida(21.5) && Mesa.conhecida(12.1) && !Mesa.conhecida(21.3), 'versões que a mesa aceita');
 assert.deepStrictEqual(V3.modo(VELHA), {}, 'a 21.4 não pode ter nenhuma peça nova ligada');
-assert.deepStrictEqual(V3.modo(NOVA), { fim: 1, solta: 1, mg3: 0.01, mg6: 0.1 });
+assert.deepStrictEqual(V3.modo(NOVA), { fim: 1, mg3: 0.01, mg6: 0.1 });
 assert.deepStrictEqual(V3.modo(12.1), {});
 
 /* ---------- sorteio das mesas novas ---------- */
