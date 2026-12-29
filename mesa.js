@@ -19,8 +19,17 @@
   const E = NODE ? require('./engine.js') : root.TrucoEngine;
   const M = NODE ? require('./mestre.js') : root.TrucoMestre;
   const Z = NODE ? require('./zap.js') : null; // o Zap jogou a API em 23/12/2026; as mesas dele (mv 102) continuam com ele. Mesas novas: o Mestre 21.4
-  const V3 = NODE ? require('./mestre3.js') : null; // versão 21.4: joga as mesas novas da API. As da 12.1 e do Zap seguem com quem começou
-  const doZap = st => !!Z && st.mv === Z.VERSAO, do3 = st => !!V3 && st.mv === V3.VERSAO;
+  const V3 = NODE ? require('./mestre3.js') : null; // versões 21.4 e 21.5: jogam as mesas novas da API, por sorteio. As da 12.1 e do Zap seguem com quem começou
+  const doZap = st => !!Z && st.mv === Z.VERSAO, do3 = st => !!V3 && V3.VERSOES.indexOf(st.mv) >= 0;
+  /* Mesa nova: vai para a 21.5. PARTE = fração das mesas novas que vai para a 21.5; sem a variável vale 1, todas (uma fração entre 0 e 1 sorteia entre a 21.4 e a 21.5, para comparar as duas nos mesmos dias)
+   * (0 = todas na 21.4, 1 = todas na 21.5; a variável TRUCO_PARTE_NOVA troca sem mexer no código). O sorteio sai do código da mesa, então dá para conferir depois.
+   * Para desistir da 21.5 depois de publicada: PARTE 0, nunca voltar ao código antigo (ele não conhece as mesas 21.5 e as que estivessem em andamento cairiam).
+   * Valor que não dá para entender ("off", "30") vira 0: na dúvida, tudo na versão já provada. */
+  const lerParte = x => { const s = String(x == null ? '' : x).trim().replace(',', '.'); if (!s) return 1; const n = +s; return n >= 0 && n <= 1 ? n : 0; };
+  const PARTE = lerParte(NODE ? process.env.TRUCO_PARTE_NOVA : undefined);
+  const sortear = (id, parte) => !V3 ? M.VERSAO : parseInt(E.sha256('sorteio:' + id).slice(0, 8), 16) / 4294967296 < (parte === undefined ? PARTE : parte) ? V3.VERSAO : V3.ANTERIOR;
+  /* a mão anterior inteira, como o jogador p a viu (a carta coberta do outro não aparece): só a 21.5 recebe */
+  const maoAntes = (g, p) => { const hs = g.record.hands, r = hs[hs.length - 2]; return r && r.no === g.h.no - 1 ? { no: r.no, ev: r.events.map(e => e.t === 'play' && e.cov && e.p !== p ? Object.assign({}, e, { c: null }) : e) } : null; };
   const { RANKS, SUITS, LEVEL_NAME, cardFromId, makeDeck, manilhaRank } = E;
   const NAIPE = { o: '♦', e: '♠', c: '♥', p: '♣', '♦': '♦', '♠': '♠', '♥': '♥', '♣': '♣' };
   const ORD = ['1ª', '2ª', '3ª'];
@@ -51,7 +60,7 @@
       }
     });
     const rng = E.rngFrom(E.sha256('mesa:' + st.id + ':mestre')), mem = M.newMem(null); // sem memória de outras partidas: a mesa é refeita do zero a cada lance e precisa dar sempre o mesmo resultado
-    const zap = doZap(st) ? Z.criar(g, rng) : null;
+    const zap = doZap(st) ? Z.criar(g, rng) : null, modo = do3(st) ? V3.modo(st.mv) : null;
     const feed = [];
     let corte = 0, hi = 0, ai = 0, ei = 0, precisa = 'mao';
     g.on(ev => { const t = texto(ev, [nomes[0], st.jogador || 'Jogador'], g); if (t) feed.push(Object.assign({ mao: g.handNo, quem: ev.p == null ? null : ev.p === 1 ? 'jogador' : 'adversario' }, t)); });
@@ -75,10 +84,10 @@
       }
       if (h.phase === 'reveal') { g.act(h.turn, { type: 'hide' }); continue; }
       if (h.turn === 1) {
-        const v = g.viewFor(1), eu = do3(st) ? (maos[hi].eu = maos[hi].eu || []) : null, ja = eu && eu[ei]; // 21.4: cada lance do Mestre fica gravado na mesa (eu), então ela refaz igual mesmo que o motor mude
+        const v = g.viewFor(1), eu = do3(st) ? (maos[hi].eu = maos[hi].eu || []) : null, ja = eu && eu[ei]; if (modo && modo.fim) v.antes = maoAntes(g, 1); // 21.4 e 21.5: cada lance do Mestre fica gravado na mesa (eu), então ela refaz igual mesmo que o motor mude
         let a = null;
-        if (ja) { a = { type: ja[0] }; if (ja[0] === 'play') { a.index = v.hand.findIndex(c => c.id === ja[1]); if (ja[2]) a.cov = true; } V3.observar(v, mem); }
-        else if (eu) { const r3 = E.rngFrom(E.sha256('mesa:' + st.id + ':' + hi + ':' + ei)); try { a = V3.decide(v, r3, mem); } catch (e) { a = null; } if (!a) a = M.decide(v, r3, M.newMem(null)); } // se o motor novo falhar, a 12.1 responde
+        if (ja) { a = { type: ja[0] }; if (ja[0] === 'play') { a.index = v.hand.findIndex(c => c.id === ja[1]); if (ja[2]) a.cov = true; } V3.observar(v, mem, modo); }
+        else if (eu) { const r3 = E.rngFrom(E.sha256('mesa:' + st.id + ':' + hi + ':' + ei)); try { a = V3.decide(v, r3, mem, modo); } catch (e) { a = null; } if (!a) a = M.decide(v, r3, M.newMem(null)); } // se o motor novo falhar, a 12.1 responde
         else a = zap ? zap(v) : M.decide(v, rng, mem);
         if (!g.isLegal(1, a)) a = g.legal(1)[0];
         if (eu && !ja) eu.push(a.type === 'play' ? [a.type, v.hand[a.index].id].concat(a.cov ? [1] : []) : [a.type]);
@@ -202,7 +211,7 @@
     const acao = String(b.acao || '').toLowerCase();
     if (acao === 'nova') {
       const c = String(b.comeca || 'adversario').toLowerCase();
-      st = { v: 1, mv: V3 ? V3.VERSAO : M.VERSAO, id: novoId(), apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
+      const id = novoId(); st = { v: 1, mv: sortear(id), id, apelido: String(b.apelido || '').trim().slice(0, 24) || null, jogador: String(b.jogador || '').trim().slice(0, 24) || null, comeca: c.startsWith('j') || c.startsWith('m') ? 1 : 0, maos: [], ts: Date.now() };
       return Object.assign({ estado: st }, foto(st));
     }
     if (!st) throw new Error('mesa não encontrada');
@@ -226,7 +235,7 @@
     return Object.assign({ estado: novo }, foto(novo)); // se o lance for inválido, foto() lança e nada é gravado
   }
 
-  const conhecida = mv => !(mv > M.VERSAO) || (!!Z && mv === Z.VERSAO) || (!!V3 && mv === V3.VERSAO); // versões 13 a 21.3: o motor delas não está mais aqui
-  const api = { VERSAO: V3 ? V3.VERSAO : M.VERSAO, conhecida, aplicar, foto, carta, NAIPE, opcoes, montar }; // montar: usado pelo estudo (ml/mesas.js)
+  const conhecida = mv => !(mv > M.VERSAO) || (!!Z && mv === Z.VERSAO) || (!!V3 && V3.VERSOES.indexOf(mv) >= 0); // versões 13 a 21.3: o motor delas não está mais aqui
+  const api = { VERSAO: V3 ? V3.VERSAO : M.VERSAO, conhecida, aplicar, foto, carta, NAIPE, opcoes, montar, sortear, lerParte, PARTE, NO_AR: V3 ? (PARTE <= 0 ? [V3.ANTERIOR] : PARTE >= 1 ? [V3.VERSAO] : V3.VERSOES) : [M.VERSAO] }; // montar: usado pelo estudo (ml/mesas.js)
   if (NODE) module.exports = api; else root.TrucoMesa = api;
 })(typeof window !== 'undefined' ? window : globalThis);

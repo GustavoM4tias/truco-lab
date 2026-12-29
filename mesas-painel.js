@@ -23,4 +23,4 @@ function viva(st, i) {
     vira: f.vira || null, manilha: f.manilha || null, vale: f.vale || 1, tipo: f.tipo || null, pedido: f.pedido || null, vazas: f.vazas || [], cartas: f.cartasDoJogador || [], erro: f.erro || null,
     lances: (tudo ? h : agora.length ? agora.slice(-4) : h.slice(-1)).map(x => ({ mao: x.mao, quem: x.quem, tipo: x.tipo, texto: x.quem === 'jogador' ? conta(x.texto).replace(/^Mestre/, quem(st)) : x.texto })), completo: tudo };
 }
-module.exports = { viva, JANELA, RECENTE, VERSAO: Mesa.VERSAO };
+module.exports = { viva, JANELA, RECENTE, VERSAO: Mesa.VERSAO, NO_AR: Mesa.NO_AR }; // NO_AR: as versões que recebem mesa nova (duas enquanto durar o sorteio)

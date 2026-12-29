@@ -139,7 +139,10 @@
     const meu = view.hand.concat(view.rounds.flatMap(r => r.plays[me] ? [r.plays[me].c] : [])).map(c => c.id), kind = view.kind === 'onze' ? 1 : view.kind === 'ferro' ? 2 : 0;
     if (!mem.m3) mem.m3 = { pi: G.pi.slice(), no: 0, ev: null, info: null };
     const m = mem.m3; if (m.no !== view.handNo) { // terminou uma mão: o que ela mostrou do estilo dele
-      if (m.ev) { const e = estilos(crenca(m.ev, m.info, m.pi)); if (e) { const r = o.lem === undefined ? 0.9 : o.lem; let t = 0; m.pi = e.map((x, k) => Math.pow(Math.max(x, 1e-6), r) * Math.pow(G.pi[k], 1 - r)); for (const x of m.pi) t += x; m.pi = m.pi.map(x => x / t); } }
+      if (m.ev) {
+        if (o.fim && view.antes && view.antes.no === m.no) m.ev = view.antes.ev; // 21.5: a mão anterior inteira. Antes ficava só o que havia até o meu último lance, e o fim da mão (ele correr do meu truco, as cartas jogadas depois) nunca entrava na leitura
+        if (o.solta) m.ev.forEach((x, i) => { const z = m.ev[i + 1]; if (x.t === 'raise' && x.p === me && z && z.p === op && x.level === 3) z.t === 'run' ? m.cor = (m.cor || 0) + 1 : m.pag = (m.pag || 0) + 1; }); // quantas vezes ele correu e quantas pagou o meu truco nesta partida
+        const e = estilos(crenca(m.ev, m.info, m.pi)); if (e) { const r = o.lem === undefined ? 0.9 : o.lem; let t = 0; m.pi = e.map((x, k) => Math.pow(Math.max(x, 1e-6), r) * Math.pow(G.pi[k], 1 - r)); for (const x of m.pi) t += x; m.pi = m.pi.map(x => x / t); } }
       m.no = view.handNo;
     }
     m.ev = view.ev; m.info = { me, mr: view.manilha, vira: view.vira.id, minhas: meu, mao: view.mao, kind, sc: view.score.slice() };
@@ -155,6 +158,9 @@
       const md = soma.map((x, a) => x / cx[a]), b = md.reduce((z, x, a) => vivos[a] && (z < 0 || x > md[z]) ? a : z, -1); let v = 0; for (let a = 0; a < L.length; a++) if (vivos[a]) { if (a !== b && md[b] - md[a] > 3 * Math.sqrt((q2[a] / cx[a] - md[a] ** 2 + q2[b] / cx[b] - md[b] ** 2) / n + 1e-9)) vivos[a] = false; else v++; } if (v < 2 && !onze) break; }
     return { L, val: soma.map((x, a) => x / cx[a]), vivos, s: c.s, n, c, cego: nCor && nPag ? Math.max(0, sCor / nCor - sPag / nPag) : 0 };
   }
+  /* cautela para pedir sem ter lido o adversário. 21.5: quem já correu do meu truco 2 vezes ou mais sem pagar nenhuma corre de novo em 77% (contra 66% no primeiro pedido, 909 partidas reais): aí a cautela sai.
+   * Quem correu mais que o dobro do que pagou: metade. O resto segue como na 21.4. */
+  const cautela = (o, m) => { if (o.cego !== undefined) return o.cego; if (!o.solta) return 0.6; const c = m.cor || 0, p = m.pag || 0; return p === 0 ? (c >= 2 ? 0 : 0.6) : c >= 2 * p + 1 ? 0.3 : 0.6; };
   function decide(view, rng, mem, o) {
     o = o || {}; if (view.phase === 'reveal') return { type: 'hide' }; if (!garantir()) return null;
     const me = view.me, op = 1 - me, cert = M.certainty(view), r = avaliar(view, rng, mem, o), tem = t => view.legal.some(x => x.type === t);
@@ -166,16 +172,21 @@
      * matar nunca é pior: depois ainda dá para correr perdendo o mesmo. */
     if (view.phase === 'turn') { const d = H.tolos(view, view.hand.map(c => s14(c, view.manilha)).sort(asc)); if (d) r.val = r.val.map((x, i) => r.L[i] < 4 && d[r.L[i]] ? -1 : x); }
     /* leitura: cada lance dele nesta mão conta. Sem leitura, a previsão de quantas vezes ele corre vale menos; se ser pago é ruim para mim, o pedido precisa compensar esse risco */
-    const lidos = view.ev.filter(e => e.p === op && (e.t === 'play' || e.t === 'raise' || e.t === 'accept')).length, risco = (o.cego === undefined ? 0.6 : o.cego) / (1 + lidos) * (r.cego || 0);
-    let b = 0; const pen = risco + (o.pen === undefined ? 0.01 : o.pen), /* pedir ou aumentar só com vantagem clara na conta */ vv = r.val.map((x, i) => (o.velho && r.vivos && !r.vivos[i] ? -2 : x - (r.L[i] === 4 ? pen : 0))); /* lance descartado cedo também conta: senão o pedido escapa da vantagem mínima */ for (let i = 1; i < vv.length; i++) if (vv[i] > vv[b]) b = i;
+    const lidos = view.ev.filter(e => e.p === op && (e.t === 'play' || e.t === 'raise' || e.t === 'accept')).length, risco = cautela(o, mem.m3) / (1 + lidos) * (r.cego || 0);
+    let b = 0; const pen = risco + (o.pen === undefined ? 0.01 : o.pen), /* pedir ou aumentar só com vantagem clara na conta */ /* 21.5, resguardo: em cima de um pedido dele, pagar ou aumentar só com folga sobre correr. Nas partidas reais a conta de pagar saiu otimista: os trucos pagos por menos de 1 ponto renderam menos que correr */ folga = view.phase === 'response' ? (view.pending.level > 3 ? o.mg6 || 0 : o.mg3 || 0) : 0,
+      vv = r.val.map((x, i) => (o.velho && r.vivos && !r.vivos[i] ? -2 : x < 0 ? x : x - (r.L[i] === 4 ? pen : 0) - (folga && r.L[i] !== 1 ? folga : 0))); /* lance descartado cedo também conta: senão o pedido escapa da vantagem mínima */ for (let i = 1; i < vv.length; i++) if (vv[i] > vv[b]) b = i;
     const a = r.L[b]; if (view.phase === 'response') return { type: a === 0 ? 'accept' : a === 1 ? 'run' : 'raise' };
     if (a === 4 && tem('raise')) return { type: 'raise' };
     const ord = view.hand.map((c, i) => ({ i, s: s14(c, view.manilha) })).sort((x, y) => x.s - y.s); return a === 3 ? { type: 'play', index: ord[0].i, cov: true } : { type: 'play', index: ord[Math.min(a, ord.length - 1)].i };
   }
   /* lance já gravado na mesa: só aprende o estilo dele, sem decidir de novo */
-  const observar = (view, mem) => { if (garantir() && view.phase !== 'reveal') avaliar(view, null, mem, { soLer: true }); };
+  const observar = (view, mem, o) => { if (garantir() && view.phase !== 'reveal') avaliar(view, null, mem, Object.assign({ soLer: true }, o)); };
   const criar = (rng, o) => { const mem = {}; return { decide: v => decide(v, rng, mem, o) }; };
-  const VERSAO = 21.4; // campo mv das mesas jogadas por este motor
-  const api = { VERSAO, decide, observar, avaliar, criar, usar, usarEu, crenca, st, W };
+  /* campo mv das mesas jogadas por este motor. A 21.4 continua aqui inteira: mesa criada com ela segue com ela até o fim, e as mesas novas são sorteadas entre as duas (mesa.js).
+   * A 21.5 é a 21.4 com três peças ligadas, passadas em cada chamada (nada fica guardado entre uma mesa e outra): fim = memória com o fim de cada mão; solta = menos cautela para pedir contra quem só corre;
+   * mg3 e mg6 = folga para pagar truco e para pagar seis ou mais. Estudo e medições: ml/21.5/CRITERIOS.md */
+  const VERSAO = 21.5, ANTERIOR = 21.4, VERSOES = [ANTERIOR, VERSAO], NOVA = Object.freeze({ fim: 1, solta: 1, mg3: 0.01, mg6: 0.1 }), IGUAL = Object.freeze({});
+  const modo = mv => mv === VERSAO ? NOVA : IGUAL;
+  const api = { VERSAO, ANTERIOR, VERSOES, modo, decide, observar, avaliar, criar, usar, usarEu, crenca, st, W };
   if (NODE) module.exports = api; else root.TrucoMestre3 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

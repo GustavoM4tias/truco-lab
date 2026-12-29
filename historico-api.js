@@ -29,7 +29,7 @@
 
   async function render(root, X) {
     const { h, Net, when } = X, pct = (x, d) => X.pct(x, d).replace('.', ','), por = (el, ...f) => el.replaceChildren(...f.filter(x => x != null && x !== '')), eu = ++vez, ativo = () => eu === vez && tela.isConnected && !root.hidden;
-    let mesas = [], atual = 0, terminadas = null, seguindo = null, ultimaViva = Date.now(), relogio = null, assinatura = '', lendo = false, lidoEm = Date.now(), emJogo = null;
+    let mesas = [], atual = 0, noAr = [], /* versões que recebem mesa nova: duas enquanto durar o sorteio */ terminadas = null, seguindo = null, ultimaViva = Date.now(), relogio = null, assinatura = '', lendo = false, lidoEm = Date.now(), emJogo = null;
     const elVivo = h('div', { class: 'vivo' }), elResumo = h('div', { class: 'box resumo' }), elVersoes = h('details', { class: 'box versoes-caixa' }), elLista = h('div', { class: 'box' });
     const nomeVersoes = h('summary', { class: 'inp' }), listaVersoes = h('div', { class: 'menu-versoes' }), selVersao = h('details', { class: 'versoes' }, nomeVersoes, listaVersoes), selSit = h('select', { class: 'inp', onchange: e => mudar({ sit: e.target.value }) });
     const fechaMenu = e => { if (!selVersao.isConnected) return document.removeEventListener('pointerdown', fechaMenu); if (!selVersao.contains(e.target)) selVersao.open = false; };
@@ -56,7 +56,7 @@
       if (lendo) return; lendo = true;
       try {
         const r = await Net.get('/api/mesas'); if (eu !== vez) return;
-        atual = r.versao; LIMITE = r.limite || LIMITE; lidoEm = Date.now(); if (F.versoes == null) F.versoes = [atual];
+        atual = r.versao; noAr = r.noAr && r.noAr.length ? r.noAr : [atual]; LIMITE = r.limite || LIMITE; lidoEm = Date.now(); if (F.versoes == null) F.versoes = noAr.slice();
         mesas = r.mesas.map(([id, ap, mv, ts, fim, pa, pm, venc, maos, parada]) => ({ parada: parada == null ? (Date.now() - ts) / 1000 : parada, id, ap, mv, ts, fim: !!fim && venc != null, pa, pm, venc, maos }));
         desenhar();
       } catch (e) { if (eu === vez && !mesas.length) elResumo.replaceChildren(h('p', { class: 'sub' }, 'Não consegui ler o histórico. '), h('button', { class: 'btn', onclick: lerLista }, 'Tentar de novo')); }
@@ -64,13 +64,13 @@
     }
 
     function desenhar() {
-      const todas = base(), versoes = [...new Set(todas.map(m => m.mv).concat([atual]))].sort((a, b) => b - a);
+      const todas = base(), versoes = [...new Set(todas.map(m => m.mv).concat(noAr))].sort((a, b) => b - a);
       const foco = document.activeElement && tela.contains(document.activeElement) ? document.activeElement.dataset.k : null, uma = F.versoes.length === 1 ? F.versoes[0] : null;
       const nosso = uma ? quem(uma) : F.versoes.length && !F.versoes.includes(ZAP) ? 'Mestre' : 'Nosso lado';
       const nome = !F.versoes.length ? 'Todas as versões' : uma ? rot(uma) : F.versoes.length <= 4 ? F.versoes.map(rot).join(' + ') : `${F.versoes.length} versões juntas`;
-      nomeVersoes.textContent = nome + (uma === atual ? ' (no ar)' : '');
-      listaVersoes.replaceChildren(h('label', { class: 'op' }, h('input', { type: 'checkbox', 'data-k': 'm0', checked: !F.versoes.length, onchange: () => mudar({ versoes: F.versoes.length ? [] : [atual] }) }), 'Todas as versões'),
-        ...versoes.map(v => h('label', { class: 'op' }, h('input', { type: 'checkbox', 'data-k': 'm' + v, checked: escolhida(v), onchange: () => alternar(v) }), `${rot(v)}${v === atual ? ' (no ar)' : ''}`)));
+      nomeVersoes.textContent = nome + (uma != null && noAr.includes(uma) || F.versoes.length > 1 && F.versoes.length === noAr.length && F.versoes.every(v => noAr.includes(v)) ? ' (no ar)' : '');
+      listaVersoes.replaceChildren(h('label', { class: 'op' }, h('input', { type: 'checkbox', 'data-k': 'm0', checked: !F.versoes.length, onchange: () => mudar({ versoes: F.versoes.length ? [] : noAr.slice() }) }), 'Todas as versões'),
+        ...versoes.map(v => h('label', { class: 'op' }, h('input', { type: 'checkbox', 'data-k': 'm' + v, checked: escolhida(v), onchange: () => alternar(v) }), `${rot(v)}${noAr.includes(v) ? ' (no ar)' : ''}`)));
       const per = textoPeriodo(), noTempo = temPeriodo() ? todas.filter(m => noPeriodo(m.ts)) : todas; limpar.hidden = !per;
       const bus = F.busca.trim().toLowerCase(), daVersao = noTempo.filter(m => (!F.versoes.length || escolhida(m.mv)) && (!bus || (m.ap || '').toLowerCase().includes(bus) || m.id.includes(bus)));
       // comparativo
@@ -84,14 +84,14 @@
           : h('p', { class: 'sub' }, F.de && F.ate && F.de > F.ate ? 'O dia inicial está depois do dia final.' : 'Nenhuma partida terminada com esse filtro ainda.'),
         h('p', { class: 'muted hist-nota' }, c.n ? `${c.n} ${c.n === 1 ? 'partida terminada' : 'partidas terminadas'}. Pela quantidade jogada, a taxa real deve estar entre ${pct(ic[0])} e ${pct(ic[1])}. ` : '',
           c.paradas ? `${c.paradas} ${c.paradas === 1 ? 'interrompida' : 'interrompidas'}, fora da conta.` : ''),
-        uma === atual && !bus && !per ? h('div', { class: 'meta' }, h('span', {}, `Meta de ${META} partidas: ${Math.min(c.n, META)} de ${META}`), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, 100 * c.n / META)}%` }))) : null);
+        uma != null && noAr.includes(uma) && !bus && !per ? h('div', { class: 'meta' }, h('span', {}, `Meta de ${META} partidas: ${Math.min(c.n, META)} de ${META}`), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, 100 * c.n / META)}%` }))) : null);
       // versão a versão
       elVersoes.hidden = false;
       elVersoes.replaceChildren(h('summary', {}, 'Comparar versões' + (per ? ` · ${per}` : '')), h('p', { class: 'muted hist-dica' }, 'Marque duas ou mais para somar o resultado delas.'), h('div', { class: 'scroll' }, h('table', { class: 't' },
         h('thead', {}, h('tr', {}, ['Somar', 'Versão', 'Partidas', 'Vitórias', 'Adversários', 'Faixa provável', 'Interrompidas'].map(x => h('th', {}, x)))),
         h('tbody', {}, versoes.filter(v => !per || escolhida(v) || noTempo.some(m => m.mv === v)).map(v => { const k = conta(noTempo.filter(m => m.mv === v)), i = margem(k.v, k.n), ir = () => mudar({ versoes: [v] });
           return h('tr', { class: 'click' + (escolhida(v) ? ' me' : '') + (k.n && k.n < 30 ? ' pouco' : ''), onclick: ir }, h('td', { class: 'marca', onclick: e => e.stopPropagation() }, h('label', {}, h('input', { type: 'checkbox', 'data-k': 't' + v, 'aria-label': `Somar: ${rot(v)}`, checked: escolhida(v), onchange: () => alternar(v) }))),
-            h('td', {}, h('button', { class: 'elo', 'data-k': 'v' + v, onclick: e => { e.stopPropagation(); ir(); } }, rot(v)), v === atual ? h('span', { class: 'pill humano' }, 'no ar') : null),
+            h('td', {}, h('button', { class: 'elo', 'data-k': 'v' + v, onclick: e => { e.stopPropagation(); ir(); } }, rot(v)), noAr.includes(v) ? h('span', { class: 'pill humano' }, 'no ar') : null),
             h('td', {}, String(k.n)), h('td', { class: 'win' }, k.n ? `${pct(k.v / k.n)} (${k.v})` : '—'), h('td', { class: 'lose' }, k.n ? `${pct(k.d / k.n)} (${k.d})` : '—'), h('td', {}, i ? `${pct(i[0])} a ${pct(i[1])}` : '—'), h('td', {}, String(k.paradas))); })),
         F.versoes.length > 1 ? (() => { const k = conta(noTempo.filter(m => escolhida(m.mv))), i = margem(k.v, k.n); return h('tfoot', {}, h('tr', { class: 'juntas' }, h('td', {}, ''), h('td', {}, `Juntas (${F.versoes.length})`), h('td', {}, String(k.n)), h('td', { class: 'win' }, k.n ? `${pct(k.v / k.n)} (${k.v})` : '—'), h('td', { class: 'lose' }, k.n ? `${pct(k.d / k.n)} (${k.d})` : '—'), h('td', {}, i ? `${pct(i[0])} a ${pct(i[1])}` : '—'), h('td', {}, String(k.paradas)))); })() : null)),
         h('p', { class: 'muted hist-nota' }, 'Apagadas: menos de 30 partidas, a sorte ainda pesa muito.'));
