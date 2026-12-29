@@ -21,11 +21,11 @@
   const Z = NODE ? require('./zap.js') : null; // o Zap jogou a API em 23/12/2026; as mesas dele (mv 102) continuam com ele. Mesas novas: o Mestre 21.4
   const V3 = NODE ? require('./mestre3.js') : null; // versões 21.4 e 21.5: jogam as mesas novas da API, por sorteio. As da 12.1 e do Zap seguem com quem começou
   const doZap = st => !!Z && st.mv === Z.VERSAO, do3 = st => !!V3 && V3.VERSOES.indexOf(st.mv) >= 0;
-  /* Mesa nova: vai para a 21.5. PARTE = fração das mesas novas que vai para a 21.5; sem a variável vale 1, todas (uma fração entre 0 e 1 sorteia entre a 21.4 e a 21.5, para comparar as duas nos mesmos dias)
+  /* Mesa nova: vai para a 21.4 (desde 28/12/2026 à noite, decisão do Gustavo depois de 9 partidas na 21.5; ela fica guardada aqui). PARTE = fração das mesas novas que vai para a 21.5; sem a variável vale 0, nenhuma (uma fração entre 0 e 1 sorteia entre a 21.4 e a 21.5, para comparar as duas nos mesmos dias)
    * (0 = todas na 21.4, 1 = todas na 21.5; a variável TRUCO_PARTE_NOVA troca sem mexer no código). O sorteio sai do código da mesa, então dá para conferir depois.
    * Para desistir da 21.5 depois de publicada: PARTE 0, nunca voltar ao código antigo (ele não conhece as mesas 21.5 e as que estivessem em andamento cairiam).
    * Valor que não dá para entender ("off", "30") vira 0: na dúvida, tudo na versão já provada. */
-  const lerParte = x => { const s = String(x == null ? '' : x).trim().replace(',', '.'); if (!s) return 1; const n = +s; return n >= 0 && n <= 1 ? n : 0; };
+  const lerParte = x => { const s = String(x == null ? '' : x).trim().replace(',', '.'); if (!s) return 0; const n = +s; return n >= 0 && n <= 1 ? n : 0; };
   const PARTE = lerParte(NODE ? process.env.TRUCO_PARTE_NOVA : undefined);
   const sortear = (id, parte) => !V3 ? M.VERSAO : parseInt(E.sha256('sorteio:' + id).slice(0, 8), 16) / 4294967296 < (parte === undefined ? PARTE : parte) ? V3.VERSAO : V3.ANTERIOR;
   /* a mão anterior inteira, como o jogador p a viu (a carta coberta do outro não aparece): só a 21.5 recebe */
