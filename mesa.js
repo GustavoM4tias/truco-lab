@@ -21,8 +21,8 @@
   const Z = NODE ? require('./zap.js') : null; // o Zap jogou a API em 23/12/2026; as mesas dele (mv 102) continuam com ele. Mesas novas: o Mestre 21.4
   const V3 = NODE ? require('./mestre3.js') : null; // versões 21.4, 21.5 e 21.6: as mesas da API. As da 12.1 e do Zap seguem com quem começou
   const doZap = st => !!Z && st.mv === Z.VERSAO, do3 = st => !!V3 && V3.VERSOES.indexOf(st.mv) >= 0;
-  /* Mesa nova: vai para a 21.8: a 21.4 com treze ajustes de jogada e de pagamento de truco (lista em mestre3.js). A 21.4, a 21.5, a 21.6 e a 21.7 ficam guardadas aqui para as mesas delas. PARTE = fração das mesas novas que vai para a 21.8; sem a variável vale 1, todas
-   * (0 = todas na 21.4, 1 = todas na 21.8; a variável TRUCO_PARTE_NOVA troca sem mexer no código). O sorteio sai do código da mesa, então dá para conferir depois.
+  /* Mesa nova: vai para a 21.9: a 21.4 com catorze ajustes de jogada e de pagamento de truco (lista em mestre3.js). A 21.4, a 21.5, a 21.6, a 21.7 e a 21.8 ficam guardadas aqui para as mesas delas. PARTE = fração das mesas novas que vai para a 21.9; sem a variável vale 1, todas
+   * (0 = todas na 21.4, 1 = todas na 21.9; a variável TRUCO_PARTE_NOVA troca sem mexer no código). O sorteio sai do código da mesa, então dá para conferir depois.
    * Para desistir de uma versão depois de publicada: PARTE 0, nunca voltar ao código antigo (ele não conhece as mesas dela e as que estivessem em andamento cairiam).
    * Valor que não dá para entender ("off", "30") vira 0: na dúvida, tudo na versão já provada. */
   const lerParte = x => { const s = String(x == null ? '' : x).trim().replace(',', '.'); if (!s) return 1; const n = +s; return n >= 0 && n <= 1 ? n : 0; };
