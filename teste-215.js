@@ -1,29 +1,30 @@
-// Testes das versões 21.4 a 21.9 na mesma casa e do sorteio das mesas novas. Rodar: node teste-215.js
+// Testes das versões 21.4 a 22 na mesma casa e do sorteio das mesas novas. Rodar: node teste-215.js
 const assert = require('assert');
 require('./mestre-tabela.js');
 const E = require('./engine.js'), Mesa = require('./mesa.js'), V3 = require('./mestre3.js');
-const J = JSON.stringify, clone = x => JSON.parse(J(x)), V219 = V3.VERSAO, V218 = 21.8, V217 = 21.7, V216 = 21.6, NOVA = 21.5, VELHA = V3.ANTERIOR;
+const J = JSON.stringify, clone = x => JSON.parse(J(x)), V22 = V3.VERSAO, V219 = 21.9, V218 = 21.8, V217 = 21.7, V216 = 21.6, NOVA = 21.5, VELHA = V3.ANTERIOR;
 
 /* ---------- versões ---------- */
-assert.strictEqual(V219, 21.9); assert.strictEqual(VELHA, 21.4);
-assert(Mesa.conhecida(21.9) && Mesa.conhecida(21.8) && Mesa.conhecida(21.7) && Mesa.conhecida(21.6) && Mesa.conhecida(21.4) && Mesa.conhecida(21.5) && Mesa.conhecida(12.1) && !Mesa.conhecida(21.3), 'versões que a mesa aceita');
+assert.strictEqual(V22, 22); assert.strictEqual(VELHA, 21.4);
+assert(Mesa.conhecida(22) && Mesa.conhecida(21.9) && Mesa.conhecida(21.8) && Mesa.conhecida(21.7) && Mesa.conhecida(21.6) && Mesa.conhecida(21.4) && Mesa.conhecida(21.5) && Mesa.conhecida(12.1) && !Mesa.conhecida(21.3), 'versões que a mesa aceita');
 assert.deepStrictEqual(V3.modo(VELHA), {}, 'a 21.4 não pode ter nenhuma peça nova ligada');
 assert.deepStrictEqual(V3.modo(NOVA), { fim: 1, mg3: 0.01, mg6: 0.1 });
 assert.deepStrictEqual(V3.modo(12.1), {}); assert.deepStrictEqual(V3.modo(V216), { emp: 1, meu: 1, cob: 1, mg3: 0.01, alta: 0.25, f11: 0.9, menor: 1, certa: 1, mata: 1 }, 'a 21.6 é a 21.4 mais os nove ajustes, e só');
 assert.deepStrictEqual(V3.modo(V217), Object.assign({ vista: 1, onze: 0.5 }, V3.modo(V216)), 'a 21.7 é a 21.6 mais os dois ajustes, e só');
 assert.deepStrictEqual(V3.modo(V218), Object.assign({ trava: 1, cobriu: 5 }, V3.modo(V217)), 'a 21.8 é a 21.7 mais dois ajustes, e só');
 assert.deepStrictEqual(V3.modo(V219), Object.assign({ teto: 1 }, V3.modo(V218)), 'a 21.9 é a 21.8 mais um ajuste, e só');
+assert.deepStrictEqual(V3.modo(V22), Object.assign({ fraca: 1, livre: 1, duas: 1 }, V3.modo(V219)), 'a 22 é a 21.9 mais três ajustes, e só');
 
 /* ---------- sorteio das mesas novas ---------- */
 {
-  let n = 0; for (let i = 0; i < 4000; i++) n += Mesa.sortear('m' + i, 0.5) === V219;
+  let n = 0; for (let i = 0; i < 4000; i++) n += Mesa.sortear('m' + i, 0.5) === V22;
   assert(n > 1850 && n < 2150, 'sorteio fora de meio a meio: ' + n + ' de 4000');
-  for (const id of ['a', 'b', '0123456789']) { assert.strictEqual(Mesa.sortear(id, 0.5), Mesa.sortear(id, 0.5), 'o sorteio de uma mesa não pode mudar'); assert.strictEqual(Mesa.sortear(id, 0), VELHA); assert.strictEqual(Mesa.sortear(id, 1), V219); }
+  for (const id of ['a', 'b', '0123456789']) { assert.strictEqual(Mesa.sortear(id, 0.5), Mesa.sortear(id, 0.5), 'o sorteio de uma mesa não pode mudar'); assert.strictEqual(Mesa.sortear(id, 0), VELHA); assert.strictEqual(Mesa.sortear(id, 1), V22); }
   const nova = Mesa.aplicar(null, { acao: 'nova', apelido: 'teste' }).estado;
   assert.strictEqual(nova.mv, Mesa.sortear(nova.id), 'a mesa nova guarda a versão sorteada pelo código dela');
   assert(Mesa.PARTE >= 0 && Mesa.PARTE <= 1);
   for (const [x, n] of [[undefined, 1], ['', 1], [' ', 1], ['0', 0], ['1', 1], ['0.25', 0.25], ['0,3', 0.3], ['30', 0], ['off', 0], ['-1', 0], ['0%', 0]]) assert.strictEqual(Mesa.lerParte(x), n, 'proporção do sorteio lida errado: ' + JSON.stringify(x));
-  assert.deepStrictEqual(Mesa.NO_AR, Mesa.PARTE <= 0 ? [VELHA] : Mesa.PARTE >= 1 ? [V219] : [VELHA, V219]);
+  assert.deepStrictEqual(Mesa.NO_AR, Mesa.PARTE <= 0 ? [VELHA] : Mesa.PARTE >= 1 ? [V22] : [VELHA, V22]);
 }
 
 /* ---------- partidas inteiras pela mesa, nas duas versões ---------- */
@@ -165,4 +166,26 @@ assert(viu > 0, 'o teste precisa de pelo menos uma corrida do truco do Mestre');
     for (const sc of [[2, 1], [0, 0]]) { const w = v(['A♣', '4♣', '7♠'], ['J♦', '5♠', '3♠'], sc, true); assert(w.value === 6 && w.phase === 'turn'); assert.strictEqual(faz(21.9, w, x), faz(21.8, w, x), 'com a carta dele na mesa nada muda'); if (faz(21.9, w, x) === 'raise') pediu++; } }
   assert(mudou > 0 && pediu > 0, 'o teste precisa ver a regra agir e o pedido continuar: ' + mudou + ' ' + pediu);
 }
-console.log('21.4, 21.5, 21.6, 21.7, 21.8, 21.9 e sorteio: ok');
+{ // 22, fraca: truco dele na 1ª com K ou menos corre; com Ás ou mais decide igual à 21.9
+  const v = (mao, sc, prim) => { const g = new E.Game({ names: ['a', 'm'], seed: 't', firstMao: prim, dealFn: () => ({ hands: [['3♣', '6♣', '4♣'], mao], vira: 'A♣' }) }); g.score[0] = sc[0]; g.score[1] = sc[1]; g.start(); if (prim) g.act(1, { type: 'play', index: 0 }); g.act(0, { type: 'raise' }); return g.viewFor(1); };
+  const faz = (mv, w, x) => V3.decide(w, E.rngFrom(E.sha256('fraca' + x)), {}, V3.modo(mv)).type; let mudou = 0, pagou = 0;
+  for (const x of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) for (const sc of [[9, 5], [10, 5], [9, 2], [0, 0], [4, 8]]) for (const prim of [0, 1]) {
+    for (const m of [['6♠', 'K♠', 'Q♥'], ['K♦', 'K♠', 'J♥'], ['4♠', '5♠', '7♥']]) { const w = v(m, sc, prim); assert.strictEqual(faz(22, w, x), 'run', '22: não paga truco na 1ª com K ou menos'); if (faz(21.9, w, x) !== 'run') mudou++; }
+    for (const m of [['6♠', 'K♠', 'A♥'], ['3♦', '3♠', 'J♥'], ['2♠', '5♠', '7♥'], ['2♥', '3♠', 'A♥']]) { const w = v(m, sc, prim), d = faz(21.9, w, x); assert(faz(22, w, x) === d || (m[0] === '3♦' && d === 'run'), 'com Ás, 3 ou manilha nada muda, fora as duas altas'); if (d !== 'run') pagou++; } }
+  assert(mudou > 0 && pagou > 0, 'o teste precisa ver a regra agir: ' + mudou + ' ' + pagou);
+}
+{ // 22, livre: perder a mão já acaba a partida e a carta dele na mesa ganha: pede; com a partida ainda viva decide igual à 21.9
+  const v = sc => { const g = new E.Game({ names: ['a', 'm'], seed: 't', firstMao: 0, dealFn: () => ({ hands: [['2♠', '3♦', '7♣'], ['6♠', 'K♠', 'Q♥']], vira: 'A♣' }) }); g.score[0] = sc[0]; g.score[1] = sc[1]; g.start(); const joga = (p, id) => g.act(p, { type: 'play', index: g.viewFor(p).hand.findIndex(x => x.id === id) }); g.act(0, { type: 'raise' }); g.act(1, { type: 'accept' }); joga(0, '2♠'); joga(1, '6♠'); joga(0, '3♦'); return g.viewFor(1); };
+  const faz = (mv, w, x) => V3.decide(w, E.rngFrom(E.sha256('livre' + x)), {}, V3.modo(mv)).type; let mudou = 0;
+  for (const x of ['a', 'b', 'c', 'd', 'e', 'f']) { for (const sc of [[9, 5], [10, 5], [9, 0], [10, 8]]) { const w = v(sc); assert.strictEqual(faz(22, w, x), 'raise', '22: mão e partida perdidas, pedir é de graça'); if (faz(21.9, w, x) !== 'raise') mudou++; } for (const sc of [[0, 0], [5, 5], [8, 3], [2, 9]]) { const w = v(sc); assert.strictEqual(faz(22, w, x), faz(21.9, w, x), 'partida viva: nada muda'); } }
+  assert(mudou > 0, 'o teste precisa ver a regra agir: ' + mudou);
+}
+{ // 22, duas: truco na 1ª com duas cartas entre Ás, 2 e 3 segue a conta, sem folga; com uma só, com manilha ou na 2ª vaza decide igual à 21.9
+  const v = (mao, sc, prim) => { const g = new E.Game({ names: ['a', 'm'], seed: 't', firstMao: prim, dealFn: () => ({ hands: [['6♣', '5♣', '4♣'], mao], vira: 'K♣' }) }); g.score[0] = sc[0]; g.score[1] = sc[1]; g.start(); if (prim) g.act(1, { type: 'play', index: g.viewFor(1).hand.findIndex(c => c.id === mao[0]) }); g.act(0, { type: 'raise' }); return g.viewFor(1); };
+  let mudou = 0, n = 0; for (let i = 0; i < 4; i++) for (const sc of [[4, 8], [5, 8], [3, 8], [2, 2], [0, 0], [4, 10], [0, 9]]) for (const prim of [0, 1]) {
+    for (const m of [['2♥', '3♥', 'Q♦'], ['3♦', '2♠', '4♠'], ['2♠', '2♦', '7♥']]) { const w = v(m, sc, prim), s = 'duas' + i, a = V3.decide(w, E.rngFrom(E.sha256(s)), {}, V3.modo(21.9)).type, b = V3.decide(w, E.rngFrom(E.sha256(s)), {}, V3.modo(22)).type, r = V3.avaliar(w, E.rngFrom(E.sha256(s)), {}, V3.modo(22)), f = r.val[r.L.indexOf(0)] - r.val[r.L.indexOf(1)]; n++;
+      if (a !== b) { mudou++; assert(a === 'run' && f >= 0 && f <= 0.0101, 'só troca correr por pagar com folga de 0 a 1 ponto: ' + a + ' ' + b + ' ' + f); } if (f > 0.0001) assert(b !== 'run', 'a conta manda pagar: paga'); }
+    for (const m of [['3♥', 'Q♦', '6♦'], ['2♥', '3♠', 'A♥'], ['3♥', 'K♦', 'J♠']]) { const w = v(m, sc, prim), s = 'duas' + i; assert.strictEqual(V3.decide(w, E.rngFrom(E.sha256(s)), {}, V3.modo(22)).type, V3.decide(w, E.rngFrom(E.sha256(s)), {}, V3.modo(21.9)).type, 'uma alta só ou com manilha: nada muda'); } }
+  assert(mudou > 0, 'o teste precisa ver a regra agir: ' + mudou + ' de ' + n);
+}
+console.log('21.4, 21.5, 21.6, 21.7, 21.8, 21.9, 22 e sorteio: ok');
