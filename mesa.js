@@ -21,13 +21,14 @@
   const Z = NODE ? require('./zap.js') : null; // o Zap jogou a API em 23/12/2026; as mesas dele (mv 102) continuam com ele. Mesas novas: o Mestre 21.4
   const V3 = NODE ? require('./mestre3.js') : null; // versões 21.4, 21.5 e 21.6: as mesas da API. As da 12.1 e do Zap seguem com quem começou
   const doZap = st => !!Z && st.mv === Z.VERSAO, do3 = st => !!V3 && V3.VERSOES.indexOf(st.mv) >= 0;
-  /* Mesa nova: vai para a 22: a 21.4 com dezessete ajustes de jogada e de pagamento de truco (lista em mestre3.js). A 21.4, a 21.5, a 21.6, a 21.7, a 21.8 e a 21.9 ficam guardadas aqui para as mesas delas. PARTE = fração das mesas novas que vai para a 22; sem a variável vale 1, todas
-   * (0 = todas na 21.4, 1 = todas na 22; a variável TRUCO_PARTE_NOVA troca sem mexer no código). O sorteio sai do código da mesa, então dá para conferir depois.
+  const NOVAS = 21.8; // 01/01/2027: mesas novas voltam para a 21.8, a de melhor resultado nas partidas reais (74 em 105). A 21.9 e a 22 seguem aqui para as mesas delas
+  /* Mesa nova: vai para a 21.8 (NOVAS): a 21.4 com parte dos dezessete ajustes de jogada e de pagamento de truco (lista em mestre3.js). A 21.4, a 21.5, a 21.6, a 21.7, a 21.9 e a 22 ficam guardadas aqui para as mesas delas. PARTE = fração das mesas novas que vai para a 21.8; sem a variável vale 1, todas
+   * (0 = todas na 21.4, 1 = todas na 21.8; a variável TRUCO_PARTE_NOVA troca sem mexer no código). O sorteio sai do código da mesa, então dá para conferir depois.
    * Para desistir de uma versão depois de publicada: PARTE 0, nunca voltar ao código antigo (ele não conhece as mesas dela e as que estivessem em andamento cairiam).
    * Valor que não dá para entender ("off", "30") vira 0: na dúvida, tudo na versão já provada. */
   const lerParte = x => { const s = String(x == null ? '' : x).trim().replace(',', '.'); if (!s) return 1; const n = +s; return n >= 0 && n <= 1 ? n : 0; };
   const PARTE = lerParte(NODE ? process.env.TRUCO_PARTE_NOVA : undefined);
-  const sortear = (id, parte) => !V3 ? M.VERSAO : parseInt(E.sha256('sorteio:' + id).slice(0, 8), 16) / 4294967296 < (parte === undefined ? PARTE : parte) ? V3.VERSAO : V3.ANTERIOR;
+  const sortear = (id, parte) => !V3 ? M.VERSAO : parseInt(E.sha256('sorteio:' + id).slice(0, 8), 16) / 4294967296 < (parte === undefined ? PARTE : parte) ? NOVAS : V3.ANTERIOR;
   /* a mão anterior inteira, como o jogador p a viu (a carta coberta do outro não aparece): só a 21.5 recebe */
   const maoAntes = (g, p) => { const hs = g.record.hands, r = hs[hs.length - 2]; return r && r.no === g.h.no - 1 ? { no: r.no, ev: r.events.map(e => e.t === 'play' && e.cov && e.p !== p ? Object.assign({}, e, { c: null }) : e) } : null; };
   const { RANKS, SUITS, LEVEL_NAME, cardFromId, makeDeck, manilhaRank } = E;
@@ -236,6 +237,6 @@
   }
 
   const conhecida = mv => !(mv > M.VERSAO) || (!!Z && mv === Z.VERSAO) || (!!V3 && V3.VERSOES.indexOf(mv) >= 0); // versões 13 a 21.3: o motor delas não está mais aqui
-  const api = { VERSAO: V3 ? V3.VERSAO : M.VERSAO, conhecida, aplicar, foto, carta, NAIPE, opcoes, montar, sortear, lerParte, PARTE, NO_AR: V3 ? (PARTE <= 0 ? [V3.ANTERIOR] : PARTE >= 1 ? [V3.VERSAO] : [V3.ANTERIOR, V3.VERSAO]) : [M.VERSAO] }; // montar: usado pelo estudo (ml/mesas.js)
+  const api = { VERSAO: V3 ? NOVAS : M.VERSAO, conhecida, aplicar, foto, carta, NAIPE, opcoes, montar, sortear, lerParte, PARTE, NO_AR: V3 ? (PARTE <= 0 ? [V3.ANTERIOR] : PARTE >= 1 ? [NOVAS] : [V3.ANTERIOR, NOVAS]) : [M.VERSAO] }; // montar: usado pelo estudo (ml/mesas.js)
   if (NODE) module.exports = api; else root.TrucoMesa = api;
 })(typeof window !== 'undefined' ? window : globalThis);
